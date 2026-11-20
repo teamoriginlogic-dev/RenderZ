@@ -1,0 +1,80 @@
+#include <cmath>
+#include <cstdio>
+
+#include "core/math.h"
+
+namespace {
+
+int failures = 0;
+
+void check(bool condition, const char* expression, const char* file, int line) {
+  if (!condition) {
+    std::fprintf(stderr, "%s:%d: check failed: %s\n", file, line, expression);
+    ++failures;
+  }
+}
+
+bool nearlyEqual(float a, float b, float epsilon = 1e-5f) {
+  return std::fabs(a - b) <= epsilon;
+}
+
+bool nearlyEqual(sr::Vec3 a, sr::Vec3 b, float epsilon = 1e-5f) {
+  return nearlyEqual(a.x, b.x, epsilon) && nearlyEqual(a.y, b.y, epsilon) &&
+         nearlyEqual(a.z, b.z, epsilon);
+}
+
+void testVectorMath() {
+  using sr::Vec3;
+
+  const Vec3 a(1.0f, 2.0f, 3.0f);
+  const Vec3 b(4.0f, 5.0f, 6.0f);
+
+  check(nearlyEqual(sr::dot(a, b), 32.0f), "dot(a, b) == 32", __FILE__, __LINE__);
+  check(nearlyEqual(sr::cross(Vec3(1.0f, 0.0f, 0.0f), Vec3(0.0f, 1.0f, 0.0f)),
+                     Vec3(0.0f, 0.0f, 1.0f)),
+        "x cross y == z", __FILE__, __LINE__);
+  check(nearlyEqual(sr::length(sr::normalize(a)), 1.0f), "normalize yields unit length",
+        __FILE__, __LINE__);
+  check(nearlyEqual(sr::lerp(a, b, 0.5f), Vec3(2.5f, 3.5f, 4.5f)), "lerp midpoint",
+        __FILE__, __LINE__);
+}
+
+void testMatrixMath() {
+  using sr::Mat4;
+  using sr::Vec3;
+  using sr::Vec4;
+
+  const Vec4 point(1.0f, 2.0f, 3.0f, 1.0f);
+  const Vec4 translated = sr::translation(Vec3(10.0f, 20.0f, 30.0f)) * point;
+  check(nearlyEqual(translated.xyz(), Vec3(11.0f, 22.0f, 33.0f)), "translation",
+        __FILE__, __LINE__);
+
+  const Vec4 scaled = sr::scaling(Vec3(2.0f, 2.0f, 2.0f)) * point;
+  check(nearlyEqual(scaled.xyz(), Vec3(2.0f, 4.0f, 6.0f)), "scaling", __FILE__, __LINE__);
+
+  const Mat4 identity = Mat4::identity();
+  check(nearlyEqual((identity * identity).m[0][0], 1.0f), "identity * identity",
+        __FILE__, __LINE__);
+
+  // A point on the camera axis must project to the center of the screen.
+  const Mat4 view = sr::lookAt(Vec3(0.0f, 0.0f, 5.0f), Vec3(0.0f, 0.0f, 0.0f), Vec3(0.0f, 1.0f, 0.0f));
+  const Mat4 projection = sr::perspective(sr::radians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
+  const Vec4 clip = projection * (view * Vec4(0.0f, 0.0f, 0.0f, 1.0f));
+  check(nearlyEqual(clip.x / clip.w, 0.0f) && nearlyEqual(clip.y / clip.w, 0.0f),
+        "point on axis projects to screen center", __FILE__, __LINE__);
+}
+
+}  // namespace
+
+int main() {
+  testVectorMath();
+  testMatrixMath();
+
+  if (failures != 0) {
+    std::fprintf(stderr, "%d check(s) failed\n", failures);
+    return 1;
+  }
+
+  std::puts("all tests passed");
+  return 0;
+}

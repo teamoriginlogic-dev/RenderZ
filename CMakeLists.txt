@@ -24,3 +24,13 @@ endfunction()
 
 add_executable(software-renderer src/main.cpp)
 sr_set_warnings(software-renderer)
+
+include(CTest)
+
+if(BUILD_TESTING)
+  add_executable(renderer_tests tests/renderer_tests.cpp)
+  target_include_directories(renderer_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+  sr_set_warnings(renderer_tests)
+
+  add_test(NAME unit COMMAND renderer_tests)
+endif()

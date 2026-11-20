@@ -64,4 +64,14 @@ if(BUILD_TESTING)
   sr_set_warnings(renderer_tests)
 
   add_test(NAME unit COMMAND renderer_tests)
+
+  add_test(NAME headless_render
+    COMMAND software-renderer --headless --frames 1
+            --output ${CMAKE_CURRENT_BINARY_DIR}/smoke.ppm)
+
+  add_test(NAME headless_output
+    COMMAND ${CMAKE_COMMAND}
+            -DPPM=${CMAKE_CURRENT_BINARY_DIR}/smoke.ppm
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_ppm.cmake)
+  set_tests_properties(headless_output PROPERTIES DEPENDS headless_render)
 endif()

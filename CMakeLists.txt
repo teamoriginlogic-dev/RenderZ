@@ -22,14 +22,21 @@ function(sr_set_warnings target)
   endif()
 endfunction()
 
+add_library(renderer_core STATIC
+  src/render/framebuffer.cpp
+)
+target_include_directories(renderer_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+sr_set_warnings(renderer_core)
+
 add_executable(software-renderer src/main.cpp)
+target_link_libraries(software-renderer PRIVATE renderer_core)
 sr_set_warnings(software-renderer)
 
 include(CTest)
 
 if(BUILD_TESTING)
   add_executable(renderer_tests tests/renderer_tests.cpp)
-  target_include_directories(renderer_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+  target_link_libraries(renderer_tests PRIVATE renderer_core)
   sr_set_warnings(renderer_tests)
 
   add_test(NAME unit COMMAND renderer_tests)

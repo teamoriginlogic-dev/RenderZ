@@ -2,6 +2,7 @@
 #include <cstdio>
 
 #include "core/math.h"
+#include "render/framebuffer.h"
 
 namespace {
 
@@ -64,11 +65,31 @@ void testMatrixMath() {
         "point on axis projects to screen center", __FILE__, __LINE__);
 }
 
+void testFramebuffer() {
+  sr::Framebuffer framebuffer(8, 4);
+  check(framebuffer.width() == 8 && framebuffer.height() == 4, "framebuffer dimensions",
+        __FILE__, __LINE__);
+
+  framebuffer.clear(sr::rgba(10, 20, 30));
+  check(framebuffer.data()[0] == sr::rgba(10, 20, 30), "clear fills every pixel", __FILE__,
+        __LINE__);
+
+  framebuffer.setPixel(1, 1, sr::rgba(1, 2, 3));
+  check(framebuffer.data()[1 * 8 + 1] == sr::rgba(1, 2, 3), "setPixel uses row-major indexing",
+        __FILE__, __LINE__);
+
+  framebuffer.setPixel(-1, 0, sr::rgba(255, 0, 0));
+  framebuffer.setPixel(8, 0, sr::rgba(255, 0, 0));
+  check(framebuffer.data()[0] == sr::rgba(10, 20, 30), "out-of-bounds writes are ignored",
+        __FILE__, __LINE__);
+}
+
 }  // namespace
 
 int main() {
   testVectorMath();
   testMatrixMath();
+  testFramebuffer();
 
   if (failures != 0) {
     std::fprintf(stderr, "%d check(s) failed\n", failures);

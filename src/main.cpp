@@ -6,6 +6,7 @@
 #include <string_view>
 
 #include "core/math.h"
+#include "platform/window.h"
 #include "render/framebuffer.h"
 
 namespace {
@@ -13,8 +14,9 @@ namespace {
 struct Options {
   int width = 960;
   int height = 540;
-  int frames = 1;
+  int frames = 0;
   std::string output = "frame.ppm";
+  bool headless = false;
   bool showHelp = false;
 };
 
@@ -24,8 +26,9 @@ void printUsage(const char* program) {
       "\n"
       "  --width <pixels>   framebuffer width (default 960)\n"
       "  --height <pixels>  framebuffer height (default 540)\n"
-      "  --frames <count>   number of frames to render (default 1)\n"
-      "  --output <path>    PPM output path (default frame.ppm)\n"
+      "  --frames <count>   stop after N frames, 0 runs until closed (default 0)\n"
+      "  --headless         render without a window and write a PPM image\n"
+      "  --output <path>    PPM output path used by --headless (default frame.ppm)\n"
       "  --help             show this message\n",
       program);
 }
@@ -47,6 +50,11 @@ bool parseArgs(int argc, char** argv, Options& options) {
     if (arg == "--help") {
       options.showHelp = true;
       return true;
+    }
+
+    if (arg == "--headless") {
+      options.headless = true;
+      continue;
     }
 
     if (i + 1 >= argc) {
@@ -126,16 +134,41 @@ int main(int argc, char** argv) {
   }
 
   sr::Framebuffer framebuffer(options.width, options.height);
+  sr::platform::Window window;
 
-  for (int frame = 0; frame < options.frames; ++frame) {
+  bool headless = options.headless;
+  if (!headless && !window.create(options.width, options.height, "software-renderer")) {
+    std::fprintf(stderr, "window unavailable, rendering headless instead\n");
+    headless = true;
+  }
+
+  // In headless mode, default to a single frame so the command terminates.
+  const int frameLimit = options.frames > 0 ? options.frames : (headless ? 1 : 0);
+
+  int frame = 0;
+  while (true) {
     renderFrame(framebuffer, frame);
+    ++frame;
+
+    if (!headless) {
+      window.present(framebuffer);
+      if (window.shouldClose()) {
+        break;
+      }
+    }
+
+    if (frameLimit > 0 && frame >= frameLimit) {
+      break;
+    }
   }
 
-  if (!framebuffer.savePPM(options.output)) {
-    std::fprintf(stderr, "error: could not write '%s'\n", options.output.c_str());
-    return 1;
+  if (headless) {
+    if (!framebuffer.savePPM(options.output)) {
+      std::fprintf(stderr, "error: could not write '%s'\n", options.output.c_str());
+      return 1;
+    }
+    std::printf("wrote %s (%dx%d)\n", options.output.c_str(), options.width, options.height);
   }
 
-  std::printf("wrote %s (%dx%d)\n", options.output.c_str(), options.width, options.height);
   return 0;
 }

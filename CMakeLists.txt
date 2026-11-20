@@ -14,6 +14,8 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
+option(SR_WITH_SDL2 "Build the SDL2 window backend" ON)
+
 function(sr_set_warnings target)
   if(MSVC)
     target_compile_options(${target} PRIVATE /W4)
@@ -23,10 +25,32 @@ function(sr_set_warnings target)
 endfunction()
 
 add_library(renderer_core STATIC
+  src/platform/window.cpp
   src/render/framebuffer.cpp
 )
 target_include_directories(renderer_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 sr_set_warnings(renderer_core)
+
+if(SR_WITH_SDL2)
+  find_package(SDL2 QUIET)
+  if(SDL2_FOUND)
+    target_link_libraries(renderer_core PUBLIC SDL2::SDL2)
+    target_compile_definitions(renderer_core PUBLIC SR_WITH_SDL2=1)
+  else()
+    find_package(PkgConfig QUIET)
+    if(PkgConfig_FOUND)
+      pkg_check_modules(SDL2_PC QUIET sdl2)
+    endif()
+    if(SDL2_PC_FOUND)
+      target_include_directories(renderer_core PUBLIC ${SDL2_PC_INCLUDE_DIRS})
+      target_link_directories(renderer_core PUBLIC ${SDL2_PC_LIBRARY_DIRS})
+      target_link_libraries(renderer_core PUBLIC ${SDL2_PC_LIBRARIES})
+      target_compile_definitions(renderer_core PUBLIC SR_WITH_SDL2=1)
+    else()
+      message(STATUS "SDL2 not found; building the headless-only binary")
+    endif()
+  endif()
+endif()
 
 add_executable(software-renderer src/main.cpp)
 target_link_libraries(software-renderer PRIVATE renderer_core)

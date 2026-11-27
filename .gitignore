@@ -1,0 +1,13 @@
+# Build output
+build/
+out/
+cmake-build-*/
+
+# Generated images
+*.ppm
+
+# Tooling
+compile_commands.json
+.cache/
+.vscode/
+.idea/

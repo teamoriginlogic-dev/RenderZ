@@ -1,0 +1,90 @@
+# Repository workflow
+
+These instructions apply to work in this repository.
+
+## Branching
+
+1. Before changing code, inspect the working tree and available branches. Keep any existing user changes intact.
+2. Start feature work from the latest `vaxry` branch. Fetch from `origin` and fast-forward the local `vaxry` branch when it is safe to do so.
+3. Create a task-specific branch from `vaxry` and switch to it before editing. Use a short, descriptive, kebab-case name, such as `triangle-rasterizer` or `depth-buffer`.
+4. Do not work directly on `main` or `vaxry` for feature implementation.
+
+Example:
+
+```sh
+git fetch origin
+git switch vaxry
+git pull --ff-only origin vaxry
+git switch -c descriptive-feature-name
+```
+
+If the local `vaxry` branch does not exist, create it to track `origin/vaxry` first. If a branch name is already in use, choose another descriptive name instead of resetting or overwriting a branch.
+
+## Project conventions
+
+- Use C++20 and follow the repository's `.clang-format` settings.
+- Keep renderer code in the existing `src/core/`, `src/render/`, and `src/platform/` areas where appropriate. Use the existing `sr` namespace and its nested namespaces.
+- Prefer clear ownership and cleanup of resources, especially for platform resources such as SDL objects.
+- Do not commit generated build output or rendered images, including the `build/` directory and `.ppm` files, unless the task explicitly requires a checked-in artifact.
+
+## Implementing and checking changes
+
+1. Make the requested code changes on the task branch.
+2. Add or update tests for the behavior changed. Keep tests focused on observable behavior and edge cases.
+3. Update `README.md` when the change affects project behavior, build steps, command-line options, dependencies, architecture, or planned usage.
+4. Update other relevant project material when needed, such as CMake configuration, comments, examples, or this workflow document. Keep documentation consistent with the code.
+5. Review the final diff for accidental files, formatting issues, and unrelated changes. Run the relevant build and tests when authorized and practical; report anything not run or any failures clearly.
+6. Commit the completed task on its feature branch with a concise, descriptive commit message.
+
+For the standard build and test checks, use:
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+### Commit message format
+
+Use the Conventional Commits style:
+
+```text
+type(scope): short imperative summary
+```
+
+The scope is optional. Keep the summary concise, start it with a verb, and do not end it with a period. Use these types:
+
+- `feat`: add user-facing functionality.
+- `fix`: correct a bug.
+- `docs`: change documentation.
+- `style`: formatting-only changes that do not affect behavior.
+- `refactor`: restructure code without changing behavior.
+- `test`: add or change tests.
+- `chore`: maintenance work that does not fit another type, such as repository setup.
+- `build`: change build configuration or dependencies.
+- `ci`: change continuous integration configuration.
+- `perf`: improve performance.
+
+Examples:
+
+```text
+feat(render): add triangle rasterization
+fix(platform): handle SDL window creation failure
+test: cover framebuffer bounds
+docs: explain renderer command-line options
+style: format math helpers
+chore: add repository instructions
+build: require SDL2 for window rendering
+```
+
+Use `!` after the type or scope for a breaking change, and explain the change in the commit body, for example `feat(render)!: replace framebuffer color format`.
+
+## Integrating and requesting review
+
+1. After the feature is complete, switch to `vaxry`, update it from `origin/vaxry` when safe, and merge the task branch into `vaxry`. Resolve conflicts carefully and preserve unrelated work.
+2. Push the updated `vaxry` branch to `origin` when needed for the GitHub pull request.
+3. Use GitHub CLI (`gh`) to create a pull request with base `main` and head `vaxry`. Give it a clear title and a body that summarizes what changed, lists the build and tests run with their results, and mentions any known gaps or checks that could not be run.
+4. Leave the `vaxry` → `main` pull request open for other people to review. Do not merge it, close it, or enable auto-merge unless the user explicitly asks after review.
+5. Report the pull request link and its review status. Do not claim that it is merged while it remains open.
+
+Never force-push, reset a branch, discard user changes, or bypass repository review requirements as part of this workflow.

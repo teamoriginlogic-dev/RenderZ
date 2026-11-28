@@ -6,9 +6,9 @@ It provides the scaffolding around the renderer itself:
 
 - CMake build with warnings enabled
 - Vector and matrix math primitives (`Vec2`, `Vec3`, `Vec4`, `Mat4`)
-- 32-bit RGBA framebuffer with PPM export
-- SDL2 window presentation, with an automatic headless fallback
-- Unit tests and a headless render smoke test
+- 32-bit RGBA framebuffer
+- SDL2 window presentation
+- Unit tests for the math and framebuffer primitives
 
 The renderer is intentionally not implemented yet. `renderFrame()` in
 `src/main.cpp` draws a placeholder gradient so the frame loop and output
@@ -18,7 +18,7 @@ pipeline are visible end to end.
 
 - CMake 3.20 or newer
 - A C++20 compiler
-- SDL2 (optional; without it the project builds a headless-only binary)
+- SDL2
 
 ## Build and run
 
@@ -26,12 +26,6 @@ pipeline are visible end to end.
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ./build/software-renderer
-```
-
-Render a single frame without opening a window:
-
-```sh
-./build/software-renderer --headless --output frame.ppm
 ```
 
 Run the tests:
@@ -47,19 +41,16 @@ ctest --test-dir build --output-on-failure
 | `--width <pixels>` | Framebuffer width (default `960`) |
 | `--height <pixels>` | Framebuffer height (default `540`) |
 | `--frames <count>` | Stop after N frames; `0` runs until the window closes |
-| `--headless` | Render without a window and write a PPM image |
-| `--output <path>` | PPM path used by `--headless` (default `frame.ppm`) |
 | `--help` | Show usage |
 
-If SDL2 is unavailable at configure time, or no display is present, the binary
-logs a message and falls back to headless rendering. You can also opt out
-explicitly with `-DSR_WITH_SDL2=OFF`.
+SDL2 is required at configure time. If the program cannot open a window, it
+prints an error and exits.
 
 ## Layout
 
 ```
 src/core/math.h            vector and matrix types
-src/render/framebuffer.*   color buffer and PPM export
+src/render/framebuffer.*   color buffer
 src/platform/window.*      SDL2 window and texture blit
 src/main.cpp               argument parsing and frame loop
 tests/renderer_tests.cpp   unit tests

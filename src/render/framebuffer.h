@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstdint>
-#include <string>
 #include <vector>
 
 namespace sr {
@@ -26,9 +25,6 @@ class Framebuffer {
 
   void clear(Color color) noexcept;
   void setPixel(int x, int y, Color color) noexcept;
-
-  // Writes a binary PPM (P6) image. Returns false if the file cannot be written.
-  bool savePPM(const std::string& path) const;
 
  private:
   int width_;

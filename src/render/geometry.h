@@ -1,0 +1,25 @@
+#pragma once
+
+#include <array>
+
+#include "core/math.h"
+
+namespace sr {
+
+// Geometry uses a right-handed coordinate system: +X points right, +Y points
+// up, and +Z points toward a viewer looking down the -Z axis. Positions start
+// in model space and will be transformed into view and clip space by later
+// pipeline stages. Framebuffer pixel coordinates are separate: their origin is
+// at the upper left and their +Y direction points down.
+struct Vertex {
+  Vec3 position{};
+};
+
+// The vertices are stored in their winding order. A front-facing triangle is
+// counter-clockwise when viewed from its front. By the right-hand rule,
+// cross(v1 - v0, v2 - v0) points out of that front face.
+struct Triangle {
+  std::array<Vertex, 3> vertices{};
+};
+
+}  // namespace sr

@@ -3,6 +3,7 @@
 
 #include "core/math.h"
 #include "render/framebuffer.h"
+#include "render/geometry.h"
 
 namespace {
 
@@ -84,12 +85,30 @@ void testFramebuffer() {
         __FILE__, __LINE__);
 }
 
+void testGeometryTypes() {
+  const sr::Vertex first{sr::Vec3(-1.0f, -1.0f, 0.0f)};
+  const sr::Vertex second{sr::Vec3(1.0f, -1.0f, 0.0f)};
+  const sr::Vertex third{sr::Vec3(0.0f, 1.0f, 0.0f)};
+  const sr::Triangle triangle{{first, second, third}};
+
+  check(nearlyEqual(triangle.vertices[0].position, first.position) &&
+            nearlyEqual(triangle.vertices[1].position, second.position) &&
+            nearlyEqual(triangle.vertices[2].position, third.position),
+        "triangle preserves vertex order", __FILE__, __LINE__);
+
+  const sr::Vec3 edge01 = triangle.vertices[1].position - triangle.vertices[0].position;
+  const sr::Vec3 edge02 = triangle.vertices[2].position - triangle.vertices[0].position;
+  check(nearlyEqual(sr::cross(edge01, edge02), sr::Vec3(0.0f, 0.0f, 4.0f)),
+        "counter-clockwise vertices produce a front-facing normal", __FILE__, __LINE__);
+}
+
 }  // namespace
 
 int main() {
   testVectorMath();
   testMatrixMath();
   testFramebuffer();
+  testGeometryTypes();
 
   if (failures != 0) {
     std::fprintf(stderr, "%d check(s) failed\n", failures);

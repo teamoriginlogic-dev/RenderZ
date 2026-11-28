@@ -5,9 +5,10 @@ These instructions apply to work in this repository.
 ## Branching
 
 1. Before changing code, inspect the working tree and available branches. Keep any existing user changes intact.
-2. Start feature work from the latest `vaxry` branch. Fetch from `origin` and fast-forward the local `vaxry` branch when it is safe to do so.
-3. Create a task-specific branch from `vaxry` and switch to it before editing. Use a short, descriptive, kebab-case name, such as `triangle-rasterizer` or `depth-buffer`.
-4. Do not work directly on `main` or `vaxry` for feature implementation.
+2. Before starting feature work, fetch from `origin`, switch to local `vaxry`, and update it with `git pull --ff-only origin vaxry`. This ensures the task branch starts from the latest remote version without creating an automatic merge commit.
+3. If the update cannot fast-forward, stop and inform the user. Do not merge, rebase, reset, stash, or discard changes to make it succeed.
+4. Create a task-specific branch from the updated `vaxry` and switch to it before editing. Use a short, descriptive, kebab-case name, such as `triangle-rasterizer` or `depth-buffer`.
+5. Do not work directly on `main` or `vaxry` for feature implementation.
 
 Example:
 
@@ -19,6 +20,8 @@ git switch -c descriptive-feature-name
 ```
 
 If the local `vaxry` branch does not exist, create it to track `origin/vaxry` first. If a branch name is already in use, choose another descriptive name instead of resetting or overwriting a branch.
+
+If Git reports a conflict during a pull, merge, rebase, or cherry-pick, stop all work immediately and inform the user which operation conflicted and which files are affected. Do not resolve the conflict, abort the operation, continue with other commands, or push changes. Leave the repository state for the user to review.
 
 ## Project conventions
 
@@ -81,10 +84,11 @@ Use `!` after the type or scope for a breaking change, and explain the change in
 
 ## Integrating and requesting review
 
-1. After the feature is complete, switch to `vaxry`, update it from `origin/vaxry` when safe, and merge the task branch into `vaxry`. Resolve conflicts carefully and preserve unrelated work.
-2. Push the updated `vaxry` branch to `origin` when needed for the GitHub pull request.
-3. Use GitHub CLI (`gh`) to create a pull request with base `main` and head `vaxry`. Give it a clear title and a body that summarizes what changed, lists the build and tests run with their results, and mentions any known gaps or checks that could not be run.
-4. Leave the `vaxry` → `main` pull request open for other people to review. Do not merge it, close it, or enable auto-merge unless the user explicitly asks after review.
-5. Report the pull request link and its review status. Do not claim that it is merged while it remains open.
+1. After the feature is complete, fetch from `origin`, switch to `vaxry`, and update it with `git pull --ff-only origin vaxry` before merging the task branch into `vaxry`.
+2. If the update or merge reports a conflict, stop immediately and follow the conflict rule above. Do not continue to push or create/update a pull request until the user resolves it.
+3. Push the updated `vaxry` branch to `origin` when needed for the GitHub pull request.
+4. Use GitHub CLI (`gh`) to create or update a pull request with base `main` and head `vaxry`. Give it a clear title and a body that summarizes what changed, lists the build and tests run with their results, and mentions any known gaps or checks that could not be run.
+5. Leave the `vaxry` → `main` pull request open for other people to review. Do not merge it, close it, or enable auto-merge unless the user explicitly asks after review.
+6. Report the pull request link and its review status. Do not claim that it is merged while it remains open.
 
 Never force-push, reset a branch, discard user changes, or bypass repository review requirements as part of this workflow.

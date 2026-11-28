@@ -8,9 +8,7 @@ class Framebuffer;
 
 namespace sr::platform {
 
-// Thin SDL2 wrapper used to present a Framebuffer on screen. When the project
-// is configured without SDL2, create() fails and callers can fall back to
-// headless rendering.
+// Thin SDL2 wrapper used to present a Framebuffer on screen.
 class Window {
  public:
   Window();
@@ -20,8 +18,6 @@ class Window {
   Window& operator=(const Window&) = delete;
   Window(Window&&) = delete;
   Window& operator=(Window&&) = delete;
-
-  static bool isSupported() noexcept;
 
   bool create(int width, int height, const std::string& title);
   void present(const Framebuffer& framebuffer);

@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <fstream>
 #include <stdexcept>
 
 namespace sr {
@@ -22,25 +21,6 @@ void Framebuffer::setPixel(int x, int y, Color color) noexcept {
   }
   pixels_[static_cast<std::size_t>(y) * static_cast<std::size_t>(width_) +
           static_cast<std::size_t>(x)] = color;
-}
-
-bool Framebuffer::savePPM(const std::string& path) const {
-  std::ofstream file(path, std::ios::binary);
-  if (!file) {
-    return false;
-  }
-
-  file << "P6\n" << width_ << ' ' << height_ << "\n255\n";
-  for (const Color color : pixels_) {
-    const char rgb[3] = {
-        static_cast<char>((color >> 16) & 0xFF),
-        static_cast<char>((color >> 8) & 0xFF),
-        static_cast<char>(color & 0xFF),
-    };
-    file.write(rgb, sizeof(rgb));
-  }
-
-  return static_cast<bool>(file);
 }
 
 }  // namespace sr

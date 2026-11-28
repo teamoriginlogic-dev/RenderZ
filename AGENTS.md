@@ -91,4 +91,25 @@ Use `!` after the type or scope for a breaking change, and explain the change in
 5. Leave the `vaxry` → `main` pull request open for other people to review. Do not merge it, close it, or enable auto-merge unless the user explicitly asks after review.
 6. Report the pull request link and its review status. Do not claim that it is merged while it remains open.
 
+### Pull request title and description
+
+- Use a short title that states the outcome of the change. A Conventional Commit prefix is welcome when it reads clearly, for example `feat(render): add triangle rasterization`.
+- In the description, explain the reason for the change and summarize its user-visible or architectural effects. Keep implementation detail to what reviewers need to understand the change.
+- List the build and tests actually run, with their results. Clearly say when checks were not run; never imply a check passed if it was skipped.
+- Call out breaking changes, compatibility concerns, and known limitations when relevant. Include screenshots or rendered examples only when they help reviewers assess a visual change.
+- Keep the description current as the branch changes, and link a related issue or discussion when one exists.
+
+Use this compact body structure when useful:
+
+```markdown
+## Summary
+- What changed and why
+
+## Validation
+- Checks run and results, or checks not run
+
+## Notes
+- Breaking changes, limitations, or visual evidence when relevant
+```
+
 Never force-push, reset a branch, discard user changes, or bypass repository review requirements as part of this workflow.

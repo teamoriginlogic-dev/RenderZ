@@ -20,22 +20,21 @@ pipeline are visible end to end.
 - A C++20 compiler
 - SDL2
 
-## Build and run
+## Contribution
+
+From the repository root, configure, build, test, and launch the app with:
 
 ```sh
 cmake --preset default
-cmake --build --preset default
+cmake --build --preset default --parallel
+ctest --preset default
 ./build/software-renderer
 ```
 
-Run the tests:
-
-```sh
-ctest --preset default
-```
-
-The `default` preset configures a Release build in `build/`. To use a custom
-configuration or generator, pass the corresponding options to CMake directly.
+The `default` preset configures a Release build in `build/`. CMake incrementally
+rebuilds targets affected by changes. CTest runs the test executables after they
+have been built; it does not compile them. To use a custom configuration or
+generator, pass the corresponding options to CMake directly.
 
 ### Options
 

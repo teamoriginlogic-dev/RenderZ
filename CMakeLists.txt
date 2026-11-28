@@ -1,20 +1,12 @@
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.21)
 
 project(software-renderer
   VERSION 0.1.0
   DESCRIPTION "CPU software renderer"
   LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-
-# Single-config generators default to Release.
-if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
-  set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
-endif()
-
 function(sr_set_warnings target)
+  set_target_properties(${target} PROPERTIES CXX_EXTENSIONS OFF)
   if(MSVC)
     target_compile_options(${target} PRIVATE /W4)
   else()
@@ -27,20 +19,16 @@ add_library(renderer_core STATIC
   src/render/framebuffer.cpp
 )
 target_include_directories(renderer_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(renderer_core PUBLIC cxx_std_20)
 sr_set_warnings(renderer_core)
 
-find_package(SDL2 QUIET)
-if(SDL2_FOUND)
-  if(TARGET SDL2::SDL2)
-    target_link_libraries(renderer_core PUBLIC SDL2::SDL2)
-  else()
-    target_include_directories(renderer_core PUBLIC ${SDL2_INCLUDE_DIRS})
-    target_link_libraries(renderer_core PUBLIC ${SDL2_LIBRARIES})
-  endif()
+find_package(SDL2 CONFIG QUIET)
+if(TARGET SDL2::SDL2)
+  target_link_libraries(renderer_core PUBLIC SDL2::SDL2)
 else()
   find_package(PkgConfig REQUIRED)
-  pkg_check_modules(SDL2_PC REQUIRED IMPORTED_TARGET sdl2)
-  target_link_libraries(renderer_core PUBLIC PkgConfig::SDL2_PC)
+  pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
+  target_link_libraries(renderer_core PUBLIC PkgConfig::SDL2)
 endif()
 
 add_executable(software-renderer src/main.cpp)

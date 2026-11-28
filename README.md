@@ -16,23 +16,26 @@ pipeline are visible end to end.
 
 ## Requirements
 
-- CMake 3.20 or newer
+- CMake 3.21 or newer
 - A C++20 compiler
 - SDL2
 
 ## Build and run
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
+cmake --preset default
+cmake --build --preset default
 ./build/software-renderer
 ```
 
 Run the tests:
 
 ```sh
-ctest --test-dir build --output-on-failure
+ctest --preset default
 ```
+
+The `default` preset configures a Release build in `build/`. To use a custom
+configuration or generator, pass the corresponding options to CMake directly.
 
 ### Options
 

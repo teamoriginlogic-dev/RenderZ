@@ -72,21 +72,22 @@ tests/renderer_tests.cpp   unit tests
 
 ## Next steps
 
-1. Add a triangle rasterizer under `src/render/` with consistent edge coverage.
-2. Add a depth buffer and depth testing so nearer triangles hide farther ones.
-3. Add model, view, and projection transforms with a `Camera` type.
-4. Clip triangles against the camera view before rasterizing them.
-5. Interpolate depth and vertex attributes correctly across rasterized triangles.
-6. Add back-face culling to skip triangles facing away from the camera.
-7. Add per-vertex colors and interpolate them across triangle surfaces.
-8. Add surface normals and basic directional lighting.
-9. Add texture coordinates and a simple texture sampler.
-10. Load a basic mesh format such as Wavefront OBJ.
-11. Add keyboard controls to move the camera through a scene.
-12. Handle window resizing and keep the framebuffer and viewport in sync.
-13. Add rasterizer tests for edge coverage, degenerate triangles, clipping, and depth ordering.
-14. Split rasterization into tiles and process tiles across worker threads.
-15. Add benchmarks to measure rendering performance before optimizing further.
+1. ✓ Add vertex and triangle geometry types with right-handed, counter-clockwise front-face conventions (`src/render/geometry.h`).
+2. Add a triangle rasterizer under `src/render/` with consistent edge coverage.
+3. Add a depth buffer and depth testing so nearer triangles hide farther ones.
+4. Add model, view, and projection transforms with a `Camera` type.
+5. Clip triangles against the camera view before rasterizing them.
+6. Interpolate depth and vertex attributes correctly across rasterized triangles.
+7. Add back-face culling to skip triangles facing away from the camera.
+8. Add per-vertex colors and interpolate them across triangle surfaces.
+9. Add surface normals and basic directional lighting.
+10. Add texture coordinates and a simple texture sampler.
+11. Load a basic mesh format such as Wavefront OBJ.
+12. Add keyboard controls to move the camera through a scene.
+13. Handle window resizing and keep the framebuffer and viewport in sync.
+14. Add rasterizer tests for edge coverage, degenerate triangles, clipping, and depth ordering.
+15. Split rasterization into tiles and process tiles across worker threads.
+16. Add benchmarks to measure rendering performance before optimizing further.
 
 ## License
 

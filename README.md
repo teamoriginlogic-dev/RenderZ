@@ -1,5 +1,14 @@
 # software-renderer
 
+## Contents
+
+- [Requirements](#requirements)
+- [Contribution](#contribution)
+  - [Options](#options)
+- [Layout](#layout)
+- [Next steps](#next-steps)
+- [License](#license)
+
 A C++20 project template for a graphics renderer that runs on the CPU.
 
 It provides the scaffolding around the renderer itself:

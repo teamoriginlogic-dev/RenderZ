@@ -30,6 +30,22 @@ If Git reports a conflict during a pull, merge, rebase, or cherry-pick, stop all
 - Prefer clear ownership and cleanup of resources, especially for platform resources such as SDL objects.
 - Do not commit generated build output or rendered images, including the `build/` directory and `.ppm` files, unless the task explicitly requires a checked-in artifact.
 
+## Contribution
+
+From the repository root, use this sequence to configure, build, test, and launch the app:
+
+```sh
+cmake --preset default
+cmake --build --preset default --parallel
+ctest --preset default
+./build/software-renderer
+```
+
+- Configure with the shared default Release preset, which writes build files to `build/`.
+- Build the app and test targets. CMake uses incremental builds and recompiles only affected targets.
+- Run tests after building; CTest runs the existing test executables and does not compile them.
+- Launch the app after the build. Use `./build/software-renderer --help` to see its options.
+
 ## Implementing and checking changes
 
 1. Make the requested code changes on the task branch.
@@ -39,13 +55,7 @@ If Git reports a conflict during a pull, merge, rebase, or cherry-pick, stop all
 5. Review the final diff for accidental files, formatting issues, and unrelated changes. Run the relevant build and tests when authorized and practical; report anything not run or any failures clearly.
 6. Commit the completed task on its feature branch with a concise, descriptive commit message.
 
-For the standard build and test checks, use:
-
-```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
-```
+Use the Contribution commands above for the standard build and test checks.
 
 ### Commit message format
 

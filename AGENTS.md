@@ -23,6 +23,13 @@ If the local `vaxry` branch does not exist, create it to track `origin/vaxry` fi
 
 If Git reports a conflict during a pull, merge, rebase, or cherry-pick, stop all work immediately and inform the user which operation conflicted and which files are affected. Do not resolve the conflict, abort the operation, continue with other commands, or push changes. Leave the repository state for the user to review.
 
+## Scope and task size
+
+- Keep each task, branch, and pull request focused on one clear goal or a small set of closely related changes.
+- Treat broad, open-ended requests such as “overhaul the renderer” as a request to plan the work, not as approval for a sweeping rewrite.
+- Inspect the code, break broad work into small milestones, recommend a first milestone, and ask the user to choose or confirm the scope before editing.
+- For requests that combine unrelated changes, identify the separate pieces and work on one coherent scope at a time. Do not add unrelated cleanup or features.
+
 ## Project conventions
 
 - Use C++20 and follow the repository's `.clang-format` settings.

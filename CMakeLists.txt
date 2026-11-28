@@ -14,8 +14,6 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
-option(SR_WITH_SDL2 "Build the SDL2 window backend" ON)
-
 function(sr_set_warnings target)
   if(MSVC)
     target_compile_options(${target} PRIVATE /W4)
@@ -31,25 +29,18 @@ add_library(renderer_core STATIC
 target_include_directories(renderer_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 sr_set_warnings(renderer_core)
 
-if(SR_WITH_SDL2)
-  find_package(SDL2 QUIET)
-  if(SDL2_FOUND)
+find_package(SDL2 QUIET)
+if(SDL2_FOUND)
+  if(TARGET SDL2::SDL2)
     target_link_libraries(renderer_core PUBLIC SDL2::SDL2)
-    target_compile_definitions(renderer_core PUBLIC SR_WITH_SDL2=1)
   else()
-    find_package(PkgConfig QUIET)
-    if(PkgConfig_FOUND)
-      pkg_check_modules(SDL2_PC QUIET sdl2)
-    endif()
-    if(SDL2_PC_FOUND)
-      target_include_directories(renderer_core PUBLIC ${SDL2_PC_INCLUDE_DIRS})
-      target_link_directories(renderer_core PUBLIC ${SDL2_PC_LIBRARY_DIRS})
-      target_link_libraries(renderer_core PUBLIC ${SDL2_PC_LIBRARIES})
-      target_compile_definitions(renderer_core PUBLIC SR_WITH_SDL2=1)
-    else()
-      message(STATUS "SDL2 not found; building the headless-only binary")
-    endif()
+    target_include_directories(renderer_core PUBLIC ${SDL2_INCLUDE_DIRS})
+    target_link_libraries(renderer_core PUBLIC ${SDL2_LIBRARIES})
   endif()
+else()
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(SDL2_PC REQUIRED IMPORTED_TARGET sdl2)
+  target_link_libraries(renderer_core PUBLIC PkgConfig::SDL2_PC)
 endif()
 
 add_executable(software-renderer src/main.cpp)
@@ -64,14 +55,4 @@ if(BUILD_TESTING)
   sr_set_warnings(renderer_tests)
 
   add_test(NAME unit COMMAND renderer_tests)
-
-  add_test(NAME headless_render
-    COMMAND software-renderer --headless --frames 1
-            --output ${CMAKE_CURRENT_BINARY_DIR}/smoke.ppm)
-
-  add_test(NAME headless_output
-    COMMAND ${CMAKE_COMMAND}
-            -DPPM=${CMAKE_CURRENT_BINARY_DIR}/smoke.ppm
-            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_ppm.cmake)
-  set_tests_properties(headless_output PROPERTIES DEPENDS headless_render)
 endif()

@@ -3,40 +3,24 @@
 #include <cstdio>
 
 #include "render/framebuffer.h"
-
-#ifdef SR_WITH_SDL2
 #include <SDL2/SDL.h>
-#endif
 
 namespace sr::platform {
 
-#ifdef SR_WITH_SDL2
 struct Window::Impl {
   SDL_Window* window = nullptr;
   SDL_Renderer* renderer = nullptr;
   SDL_Texture* texture = nullptr;
   bool quit = false;
 };
-#else
-struct Window::Impl {};
-#endif
 
 Window::Window() = default;
 
 Window::~Window() { close(); }
 
-bool Window::isSupported() noexcept {
-#ifdef SR_WITH_SDL2
-  return true;
-#else
-  return false;
-#endif
-}
-
 bool Window::isOpen() const noexcept { return impl_ != nullptr; }
 
 bool Window::create(int width, int height, const std::string& title) {
-#ifdef SR_WITH_SDL2
   if (impl_ != nullptr) {
     return true;
   }
@@ -83,17 +67,9 @@ bool Window::create(int width, int height, const std::string& title) {
 
   impl_ = impl;
   return true;
-#else
-  (void)width;
-  (void)height;
-  (void)title;
-  std::fprintf(stderr, "window support is disabled: SDL2 was not found at configure time\n");
-  return false;
-#endif
 }
 
 void Window::present(const Framebuffer& framebuffer) {
-#ifdef SR_WITH_SDL2
   if (impl_ == nullptr || impl_->texture == nullptr) {
     return;
   }
@@ -103,13 +79,9 @@ void Window::present(const Framebuffer& framebuffer) {
   SDL_RenderClear(impl_->renderer);
   SDL_RenderCopy(impl_->renderer, impl_->texture, nullptr, nullptr);
   SDL_RenderPresent(impl_->renderer);
-#else
-  (void)framebuffer;
-#endif
 }
 
 bool Window::shouldClose() {
-#ifdef SR_WITH_SDL2
   if (impl_ == nullptr) {
     return true;
   }
@@ -123,13 +95,9 @@ bool Window::shouldClose() {
     }
   }
   return impl_->quit;
-#else
-  return true;
-#endif
 }
 
 void Window::close() {
-#ifdef SR_WITH_SDL2
   if (impl_ == nullptr) {
     return;
   }
@@ -146,7 +114,6 @@ void Window::close() {
   delete impl_;
   impl_ = nullptr;
   SDL_Quit();
-#endif
 }
 
 }  // namespace sr::platform

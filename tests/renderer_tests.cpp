@@ -4,6 +4,7 @@
 #include "core/math.h"
 #include "render/framebuffer.h"
 #include "render/geometry.h"
+#include "render/rasterizer.h"
 
 namespace {
 
@@ -102,6 +103,64 @@ void testGeometryTypes() {
         "counter-clockwise vertices produce a front-facing normal", __FILE__, __LINE__);
 }
 
+void testRasterizerSharedEdgeCoverage() {
+  sr::Framebuffer framebuffer(4, 4);
+  const sr::Color background = sr::rgba(0, 0, 0);
+  const sr::Color firstColor = sr::rgba(255, 0, 0);
+  const sr::Color secondColor = sr::rgba(0, 255, 0);
+  framebuffer.clear(background);
+
+  sr::rasterizeTriangle(framebuffer, {0.0f, 0.0f}, {4.0f, 0.0f}, {4.0f, 4.0f}, firstColor);
+  sr::rasterizeTriangle(framebuffer, {0.0f, 0.0f}, {4.0f, 4.0f}, {0.0f, 4.0f}, secondColor);
+
+  for (int y = 0; y < framebuffer.height(); ++y) {
+    for (int x = 0; x < framebuffer.width(); ++x) {
+      const sr::Color pixel = framebuffer.data()[y * framebuffer.width() + x];
+      check(pixel != background, "adjacent triangles cover the square without gaps", __FILE__,
+            __LINE__);
+    }
+    check(framebuffer.data()[y * framebuffer.width() + y] == firstColor,
+          "shared diagonal belongs to exactly one triangle", __FILE__, __LINE__);
+  }
+}
+
+void testRasterizerWindingAndClipping() {
+  const sr::Color background = sr::rgba(0, 0, 0);
+  const sr::Color fill = sr::rgba(80, 120, 200);
+  sr::Framebuffer clockwise(5, 5);
+  sr::Framebuffer counterClockwise(5, 5);
+  clockwise.clear(background);
+  counterClockwise.clear(background);
+
+  sr::rasterizeTriangle(clockwise, {0.5f, 0.5f}, {4.5f, 0.5f}, {2.5f, 4.5f}, fill);
+  sr::rasterizeTriangle(counterClockwise, {0.5f, 0.5f}, {2.5f, 4.5f}, {4.5f, 0.5f}, fill);
+  for (int i = 0; i < 25; ++i) {
+    check(clockwise.data()[i] == counterClockwise.data()[i],
+          "triangle coverage is independent of winding", __FILE__, __LINE__);
+  }
+
+  sr::Framebuffer clipped(4, 4);
+  clipped.clear(background);
+  sr::rasterizeTriangle(clipped, {-2.0f, -2.0f}, {6.0f, -2.0f}, {-2.0f, 6.0f}, fill);
+  check(clipped.data()[0] == fill, "visible part of off-screen triangle is rasterized", __FILE__,
+        __LINE__);
+  check(clipped.data()[3 * 4 + 3] == background, "pixels outside clipped triangle remain unchanged",
+        __FILE__, __LINE__);
+}
+
+void testRasterizerDegenerateTriangle() {
+  sr::Framebuffer framebuffer(4, 4);
+  const sr::Color background = sr::rgba(0, 0, 0);
+  framebuffer.clear(background);
+
+  sr::rasterizeTriangle(framebuffer, {0.0f, 0.0f}, {2.0f, 2.0f}, {4.0f, 4.0f},
+                        sr::rgba(255, 255, 255));
+  for (int i = 0; i < 16; ++i) {
+    check(framebuffer.data()[i] == background, "degenerate triangles draw no pixels", __FILE__,
+          __LINE__);
+  }
+}
+
 }  // namespace
 
 int main() {
@@ -109,6 +168,9 @@ int main() {
   testMatrixMath();
   testFramebuffer();
   testGeometryTypes();
+  testRasterizerSharedEdgeCoverage();
+  testRasterizerWindingAndClipping();
+  testRasterizerDegenerateTriangle();
 
   if (failures != 0) {
     std::fprintf(stderr, "%d check(s) failed\n", failures);

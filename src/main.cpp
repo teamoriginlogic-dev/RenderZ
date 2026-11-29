@@ -85,8 +85,8 @@ sr::Color toColor(sr::Vec3 rgb) {
   return sr::rgba(channel(rgb.x), channel(rgb.y), channel(rgb.z));
 }
 
-// Placeholder scene: an animated vertical gradient. Replace this with actual
-// geometry submission once a rasterizer exists.
+// Placeholder scene: an animated vertical gradient. Geometry submission is
+// not wired into the frame loop yet.
 void renderFrame(sr::Framebuffer& framebuffer, int frame) {
   const float shift = 0.5f + 0.5f * std::sin(static_cast<float>(frame) * 0.05f);
   const sr::Vec3 top =

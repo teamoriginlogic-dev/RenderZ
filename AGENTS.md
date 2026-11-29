@@ -76,7 +76,12 @@ Use the Contribution commands above for the standard build and test checks.
 
 ### Startup
 
-At the start of every session, before other work, read `ROADMAP.md` and tell the user which tasks it lists. Say how many are done (marked `✓`) and which is the next unfinished one. Do not start any task until the user picks one.
+At the start of every session, before other work:
+
+1. Fetch from `origin` so remote branch information is current.
+2. Compare the number and names of local branches with remote branches, excluding the `origin/HEAD` symbolic reference. If remote branches are missing locally, create local tracking branches for them and fast-forward existing local branches only when they have no local-only commits. Never reset, overwrite, or delete a local branch to make the lists match.
+3. If local branches outnumber remote branches, or any local-only branch would need to be removed or overwritten to sync, ask the user what to do before changing those branches.
+4. Read `ROADMAP.md` and tell the user which tasks it lists, how many are done (marked `✓`), and which is the next unfinished one. Do not start any task until the user picks one.
 
 ### Commit message format
 
@@ -117,7 +122,7 @@ Use `!` after the type or scope for a breaking change, and explain the change in
 
 1. After the feature is complete, fetch from `origin`, switch to `vaxry`, and update it with `git pull --ff-only origin vaxry` before merging the task branch into `vaxry`.
 2. If the update or merge reports a conflict, stop immediately and follow the conflict rule above. Do not continue to push or create/update a pull request until the user resolves it.
-3. Push the updated `vaxry` branch to `origin` when needed for the GitHub pull request.
+3. Push all local branches to `origin` with `git push --all origin` when pushing changes. Never force-push; if a branch push is rejected because it is not a fast-forward, stop and report it rather than overwriting remote work.
 4. Use GitHub CLI (`gh`) to create or update a pull request with base `main` and head `vaxry`. Give it a clear title and a body that summarizes what changed, lists the build and tests run with their results, and mentions any known gaps or checks that could not be run.
 5. Leave the `vaxry` → `main` pull request open for other people to review. Do not merge it, close it, or enable auto-merge unless the user explicitly asks after review.
 6. Report the pull request link and its review status. Do not claim that it is merged while it remains open.

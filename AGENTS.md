@@ -64,6 +64,20 @@ ctest --preset default
 
 Use the Contribution commands above for the standard build and test checks.
 
+### Roadmap progress
+
+`ROADMAP.md` lists every planned task and is the project roadmap. Track progress on it as part of the task that finishes a step:
+
+- When a task completes a roadmap step, mark that step with a `✓` right after its number in `ROADMAP.md`, for example `2. ✓ Add a triangle rasterizer...`.
+- Make the change in the same branch and pull request as the work, and only after the step is actually done. Do not mark a step for partial work or work that is still failing.
+- Do not renumber, reword, reorder, or remove roadmap steps when marking one. Leave steps that are not done unmarked.
+- If a task finishes more than one step, mark each of them. If it finishes none, leave the list unchanged.
+- Mention the marked step in the pull request summary.
+
+### Startup
+
+At the start of every session, before other work, read `ROADMAP.md` and tell the user which tasks it lists. Say how many are done (marked `✓`) and which is the next unfinished one. Do not start any task until the user picks one.
+
 ### Commit message format
 
 Use the Conventional Commits style:

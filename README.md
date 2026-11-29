@@ -17,13 +17,14 @@ It provides the scaffolding around the renderer itself:
 - Vector and matrix math primitives (`Vec2`, `Vec3`, `Vec4`, `Mat4`)
 - Vertex and triangle geometry types with right-handed, counter-clockwise
   front-face conventions
+- Framebuffer-space triangle rasterization with consistent shared-edge coverage
 - 32-bit RGBA framebuffer
 - SDL2 window presentation
-- Unit tests for the math, geometry, and framebuffer primitives
+- Unit tests for math, geometry, framebuffer, and triangle rasterization
 
-The renderer is intentionally not implemented yet. `renderFrame()` in
-`src/main.cpp` draws a placeholder gradient so the frame loop and output
-pipeline are visible end to end.
+The app still draws a placeholder gradient in `renderFrame()`; triangle
+rasterization is available as a framebuffer-space helper but is not yet wired
+into the frame loop.
 
 ## Requirements
 
@@ -65,6 +66,7 @@ prints an error and exits.
 src/core/math.h            vector and matrix types
 src/render/framebuffer.*   color buffer
 src/render/geometry.h      vertex and triangle types
+src/render/rasterizer.*    framebuffer-space triangle rasterization
 src/platform/window.*      SDL2 window and texture blit
 src/main.cpp               argument parsing and frame loop
 tests/renderer_tests.cpp   unit tests

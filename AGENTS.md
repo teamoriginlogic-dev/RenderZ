@@ -2,6 +2,16 @@
 
 These instructions apply to work in this repository.
 
+## Startup
+
+At the start of every session, before other work:
+
+1. Fetch from `origin` so remote branch information is current.
+2. Compare the number and names of local branches with remote branches, excluding the `origin/HEAD` symbolic reference. If remote branches are missing locally, create local tracking branches for them and fast-forward existing local branches only when they have no local-only commits. Never reset, overwrite, or delete a local branch to make the lists match.
+3. Switch to `vaxry` and, if `origin/main` has commits that `vaxry` lacks, update it with `git merge --ff-only origin/main`. If it cannot fast-forward, stop and inform the user. Do not create a merge commit.
+4. If any local-only branch exists, or any local-only branch would need to be removed or overwritten to sync, ask the user what to do before changing those branches.
+5. Read `ROADMAP.md` and tell the user which tasks it lists, how many are done (marked `✓`), and which is the next unfinished one. Do not start any task until the user picks one.
+
 ## Branching
 
 1. Before changing code, inspect the working tree and available branches. Keep any existing user changes intact.
@@ -43,7 +53,7 @@ From the repository root, use this sequence to configure, build, test, and launc
 
 ```sh
 cmake --preset default
-cmake --build --preset default --parallel
+cmake --build --preset default --parallel 2
 ctest --preset default
 ./build/software-renderer
 ```
@@ -73,15 +83,6 @@ Use the Contribution commands above for the standard build and test checks.
 - Do not renumber, reword, reorder, or remove roadmap steps when marking one. Leave steps that are not done unmarked.
 - If a task finishes more than one step, mark each of them. If it finishes none, leave the list unchanged.
 - Mention the marked step in the pull request summary.
-
-### Startup
-
-At the start of every session, before other work:
-
-1. Fetch from `origin` so remote branch information is current.
-2. Compare the number and names of local branches with remote branches, excluding the `origin/HEAD` symbolic reference. If remote branches are missing locally, create local tracking branches for them and fast-forward existing local branches only when they have no local-only commits. Never reset, overwrite, or delete a local branch to make the lists match.
-3. If local branches outnumber remote branches, or any local-only branch would need to be removed or overwritten to sync, ask the user what to do before changing those branches.
-4. Read `ROADMAP.md` and tell the user which tasks it lists, how many are done (marked `✓`), and which is the next unfinished one. Do not start any task until the user picks one.
 
 ### Commit message format
 

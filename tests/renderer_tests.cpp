@@ -3,6 +3,7 @@
 #include <limits>
 
 #include "core/math.h"
+#include "render/camera.h"
 #include "render/framebuffer.h"
 #include "render/geometry.h"
 #include "render/rasterizer.h"
@@ -66,6 +67,22 @@ void testMatrixMath() {
   const Vec4 clip = projection * (view * Vec4(0.0f, 0.0f, 0.0f, 1.0f));
   check(nearlyEqual(clip.x / clip.w, 0.0f) && nearlyEqual(clip.y / clip.w, 0.0f),
         "point on axis projects to screen center", __FILE__, __LINE__);
+
+  const Mat4 model = sr::modelMatrix(Vec3(10.0f, 0.0f, 0.0f), Vec3(0.0f, 0.0f, sr::radians(90.0f)),
+                                     Vec3(2.0f, 2.0f, 2.0f));
+  const Vec4 transformed = model * Vec4(1.0f, 0.0f, 0.0f, 1.0f);
+  check(nearlyEqual(transformed.xyz(), Vec3(10.0f, 2.0f, 0.0f)),
+        "model matrix applies scale, rotation, then translation", __FILE__, __LINE__);
+
+  const sr::Camera camera(Vec3(0.0f, 0.0f, 5.0f), Vec3(0.0f, 0.0f, 0.0f), Vec3(0.0f, 1.0f, 0.0f),
+                          sr::radians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
+  const Vec4 viewOrigin = camera.viewMatrix() * Vec4(0.0f, 0.0f, 0.0f, 1.0f);
+  check(nearlyEqual(viewOrigin.xyz(), Vec3(0.0f, 0.0f, -5.0f)),
+        "camera view matrix moves target into view space", __FILE__, __LINE__);
+  const Vec4 cameraClip = camera.viewProjectionMatrix() * Vec4(0.0f, 0.0f, 0.0f, 1.0f);
+  check(nearlyEqual(cameraClip.x / cameraClip.w, 0.0f) &&
+            nearlyEqual(cameraClip.y / cameraClip.w, 0.0f),
+        "camera view-projection maps its target to screen center", __FILE__, __LINE__);
 }
 
 void testFramebuffer() {

@@ -5,7 +5,7 @@ This file lists every planned task for the renderer, in order. A `✓` right aft
 1. ✓ Add vertex and triangle geometry types with right-handed, counter-clockwise front-face conventions (`src/render/geometry.h`).
 2. ✓ Add a triangle rasterizer under `src/render/` with consistent edge coverage.
 3. ✓ Add a depth buffer and depth testing so nearer triangles hide farther ones.
-4. Add model, view, and projection transforms with a `Camera` type.
+4. ✓ Add model, view, and projection transforms with a `Camera` type.
 5. Clip triangles against the camera view before rasterizing them.
 6. Interpolate depth and vertex attributes correctly across rasterized triangles.
 7. Add back-face culling to skip triangles facing away from the camera.

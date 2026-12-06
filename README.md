@@ -24,6 +24,7 @@ The project includes:
 - Screen-linear depth and perspective-correct interpolation for rasterized attributes
 - Optional back-face culling using the counter-clockwise front-face convention
 - Tile-based rasterization across worker threads
+- A standalone benchmark comparing serial and tiled rasterization
 - Per-vertex normals with ambient and directional diffuse lighting
 - Perspective-correct texture coordinates and a clamped nearest-neighbor sampler
 - Wavefront OBJ loading for positions, texture coordinates, normals, and polygon faces
@@ -47,6 +48,7 @@ From the repository root, configure, build, test, and launch the app with:
 cmake --preset default
 cmake --build --preset default --parallel 2
 ctest --preset default
+./build/renderer_benchmarks
 ./build/software-renderer
 ./build/software-renderer --help
 ```
@@ -57,6 +59,11 @@ executables after they have been built; it does not compile them. For the full
 Git, contribution, and validation workflow, see [CONTRIBUTION.md](CONTRIBUTION.md)
 and [AGENTS.md](AGENTS.md). To use a custom configuration or generator, pass
 the corresponding options to CMake directly.
+
+The benchmark uses a deterministic 960x540 workload and reports average frame
+time and submitted triangles per second for serial and tiled rendering. Adjust
+the workload with `./build/renderer_benchmarks --triangles 2000 --iterations 20`.
+Benchmark results depend on the machine and current system load.
 
 ### Options
 

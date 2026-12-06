@@ -26,10 +26,9 @@ bool isFinite(Vec2 point) noexcept {
   return std::isfinite(point.x) && std::isfinite(point.y);
 }
 
-}  // namespace
-
-void rasterizeTriangle(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, Color color) noexcept {
-  if (!isFinite(a) || !isFinite(b) || !isFinite(c)) {
+void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, float depth,
+                           Color color, bool useDepth) noexcept {
+  if (!isFinite(a) || !isFinite(b) || !isFinite(c) || (useDepth && !std::isfinite(depth))) {
     return;
   }
 
@@ -75,10 +74,25 @@ void rasterizeTriangle(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, Color c
       if (isInsideEdge(edge(a, b, sampleX, sampleY), edgeABTopLeft) &&
           isInsideEdge(edge(b, c, sampleX, sampleY), edgeBCTopLeft) &&
           isInsideEdge(edge(c, a, sampleX, sampleY), edgeCATopLeft)) {
-        framebuffer.setPixel(x, y, color);
+        if (useDepth) {
+          framebuffer.setPixelDepth(x, y, depth, color);
+        } else {
+          framebuffer.setPixel(x, y, color);
+        }
       }
     }
   }
+}
+
+}  // namespace
+
+void rasterizeTriangle(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, Color color) noexcept {
+  rasterizeTriangleImpl(framebuffer, a, b, c, 0.0f, color, false);
+}
+
+void rasterizeTriangle(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, float depth,
+                       Color color) noexcept {
+  rasterizeTriangleImpl(framebuffer, a, b, c, depth, color, true);
 }
 
 }  // namespace sr

@@ -1,6 +1,8 @@
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <limits>
+#include <utility>
 
 #include "core/math.h"
 #include "render/camera.h"
@@ -27,6 +29,22 @@ bool nearlyEqual(float a, float b, float epsilon = 1e-5f) {
 bool nearlyEqual(sr::Vec3 a, sr::Vec3 b, float epsilon = 1e-5f) {
   return nearlyEqual(a.x, b.x, epsilon) && nearlyEqual(a.y, b.y, epsilon) &&
          nearlyEqual(a.z, b.z, epsilon);
+}
+
+struct FragmentCapture {
+  int count = 0;
+  bool capturedFirst = false;
+  sr::RasterFragment first{};
+};
+
+sr::Color captureFragment(const sr::RasterFragment& fragment, void* userData) noexcept {
+  auto& capture = *static_cast<FragmentCapture*>(userData);
+  if (!capture.capturedFirst) {
+    capture.first = fragment;
+    capture.capturedFirst = true;
+  }
+  ++capture.count;
+  return sr::rgba(255, 255, 255);
 }
 
 void testVectorMath() {
@@ -168,6 +186,23 @@ void testClipper() {
   const auto leftClipped = sr::clipTriangle(crossesLeft);
   check(leftClipped.size() == 2, "left-plane clipping triangulates the visible polygon", __FILE__,
         __LINE__);
+  const sr::ClipAttributeTriangle attributedCrossing{{
+      {Vec4(-2.0f, 0.0f, 0.0f, 1.0f), Vec4(0.0f, 0.0f, 0.0f, 0.0f)},
+      {inside[1], Vec4(1.0f, 0.0f, 0.0f, 0.0f)},
+      {inside[2], Vec4(0.0f, 1.0f, 0.0f, 0.0f)},
+  }};
+  const auto attributedClipped = sr::clipTriangle(attributedCrossing);
+  bool foundInterpolatedAttribute = false;
+  for (const auto& output : attributedClipped) {
+    for (const sr::ClipVertex vertex : output) {
+      if (nearlyEqual(vertex.position.x, -vertex.position.w) &&
+          (nearlyEqual(vertex.attributes.x, 0.4f) || nearlyEqual(vertex.attributes.y, 0.5f))) {
+        foundInterpolatedAttribute = true;
+      }
+    }
+  }
+  check(foundInterpolatedAttribute,
+        "clip intersections preserve linearly interpolated vertex attributes", __FILE__, __LINE__);
   checkCrossing(sr::ClipTriangle{{Vec4(2.0f, 0.0f, 0.0f, 1.0f), inside[1], inside[2]}},
                 "right-plane crossing keeps its visible portion");
   checkCrossing(sr::ClipTriangle{{Vec4(0.0f, -2.0f, 0.0f, 1.0f), inside[1], inside[2]}},
@@ -273,6 +308,52 @@ void testRasterizerDepthTesting() {
         "triangle with non-finite depth is discarded", __FILE__, __LINE__);
 }
 
+void testRasterizerInterpolatesDepthAndAttributes() {
+  const std::array<sr::RasterVertex, 3> triangle{{
+      {{0.0f, 0.0f}, 0.2f, 1.0f, {0.0f, 0.0f, 0.0f, 0.0f}},
+      {{4.0f, 0.0f}, 0.6f, 0.5f, {1.0f, 0.0f, 0.0f, 0.0f}},
+      {{0.0f, 4.0f}, 1.0f, 0.25f, {0.0f, 1.0f, 0.0f, 1.0f}},
+  }};
+
+  sr::Framebuffer framebuffer(4, 4);
+  framebuffer.clear(sr::rgba(0, 0, 0));
+  FragmentCapture capture;
+  sr::rasterizeTriangle(framebuffer, triangle, captureFragment, &capture);
+
+  check(capture.count > 0 && capture.capturedFirst, "interpolated rasterizer emits fragments",
+        __FILE__, __LINE__);
+  check(capture.first.x == 0 && capture.first.y == 0,
+        "fragment callback receives covered pixel coordinates", __FILE__, __LINE__);
+  check(nearlyEqual(capture.first.depth, 0.35f) && nearlyEqual(framebuffer.depthAt(0, 0), 0.35f),
+        "fragment depth is linearly interpolated in screen space", __FILE__, __LINE__);
+  check(nearlyEqual(capture.first.attributes.x, 0.0625f / 0.84375f) &&
+            nearlyEqual(capture.first.attributes.y, 0.03125f / 0.84375f) &&
+            nearlyEqual(capture.first.attributes.w, 0.03125f / 0.84375f),
+        "attributes use perspective-correct interpolation", __FILE__, __LINE__);
+  check(framebuffer.data()[0] == sr::rgba(255, 255, 255),
+        "shader output is written through depth testing", __FILE__, __LINE__);
+
+  sr::Framebuffer reversed(4, 4);
+  reversed.clear(sr::rgba(0, 0, 0));
+  FragmentCapture reversedCapture;
+  auto reversedTriangle = triangle;
+  std::swap(reversedTriangle[1], reversedTriangle[2]);
+  sr::rasterizeTriangle(reversed, reversedTriangle, captureFragment, &reversedCapture);
+  check(reversedCapture.capturedFirst &&
+            nearlyEqual(reversedCapture.first.attributes.x, capture.first.attributes.x) &&
+            nearlyEqual(reversedCapture.first.attributes.y, capture.first.attributes.y),
+        "attribute interpolation is independent of triangle winding", __FILE__, __LINE__);
+
+  sr::Framebuffer invalid(4, 4);
+  invalid.clear(sr::rgba(0, 0, 0));
+  FragmentCapture invalidCapture;
+  auto invalidTriangle = triangle;
+  invalidTriangle[0].reciprocalW = 0.0f;
+  sr::rasterizeTriangle(invalid, invalidTriangle, captureFragment, &invalidCapture);
+  check(invalidCapture.count == 0 && invalid.data()[0] == sr::rgba(0, 0, 0),
+        "invalid reciprocal clip W discards the triangle", __FILE__, __LINE__);
+}
+
 }  // namespace
 
 int main() {
@@ -285,6 +366,7 @@ int main() {
   testRasterizerWindingAndClipping();
   testRasterizerDegenerateTriangle();
   testRasterizerDepthTesting();
+  testRasterizerInterpolatesDepthAndAttributes();
 
   if (failures != 0) {
     std::fprintf(stderr, "%d check(s) failed\n", failures);

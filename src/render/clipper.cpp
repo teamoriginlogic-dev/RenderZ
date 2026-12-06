@@ -6,7 +6,7 @@
 namespace sr {
 namespace {
 
-using Polygon = std::vector<Vec4>;
+using Polygon = std::vector<ClipVertex>;
 
 enum class ClipPlane { left, right, bottom, top, near, far };
 
@@ -48,7 +48,19 @@ bool samePoint(Vec4 a, Vec4 b) noexcept {
   return a.x == b.x && a.y == b.y && a.z == b.z && a.w == b.w;
 }
 
-void appendDistinct(Polygon& polygon, Vec4 point) {
+bool isFinite(ClipVertex vertex) noexcept {
+  return isFinite(vertex.position) && isFinite(vertex.attributes);
+}
+
+ClipVertex interpolate(ClipVertex a, ClipVertex b, float t) noexcept {
+  return {interpolate(a.position, b.position, t), interpolate(a.attributes, b.attributes, t)};
+}
+
+bool samePoint(ClipVertex a, ClipVertex b) noexcept {
+  return samePoint(a.position, b.position) && samePoint(a.attributes, b.attributes);
+}
+
+void appendDistinct(Polygon& polygon, ClipVertex point) {
   if (polygon.empty() || !samePoint(polygon.back(), point)) {
     polygon.push_back(point);
   }
@@ -60,11 +72,11 @@ Polygon clipAgainstPlane(const Polygon& polygon, ClipPlane plane) {
     return clipped;
   }
 
-  Vec4 previous = polygon.back();
-  float previousDistance = distanceToPlane(previous, plane);
+  ClipVertex previous = polygon.back();
+  float previousDistance = distanceToPlane(previous.position, plane);
   bool previousInside = previousDistance >= 0.0f;
-  for (const Vec4 current : polygon) {
-    const float currentDistance = distanceToPlane(current, plane);
+  for (const ClipVertex current : polygon) {
+    const float currentDistance = distanceToPlane(current.position, plane);
     const bool currentInside = currentDistance >= 0.0f;
     if (currentInside != previousInside) {
       const float t = previousDistance / (previousDistance - currentDistance);
@@ -86,8 +98,8 @@ Polygon clipAgainstPlane(const Polygon& polygon, ClipPlane plane) {
 
 }  // namespace
 
-std::vector<ClipTriangle> clipTriangle(const ClipTriangle& triangle) {
-  for (const Vec4 vertex : triangle) {
+std::vector<ClipAttributeTriangle> clipTriangle(const ClipAttributeTriangle& triangle) {
+  for (const ClipVertex vertex : triangle) {
     if (!isFinite(vertex)) {
       return {};
     }
@@ -103,10 +115,25 @@ std::vector<ClipTriangle> clipTriangle(const ClipTriangle& triangle) {
     }
   }
 
-  std::vector<ClipTriangle> result;
+  std::vector<ClipAttributeTriangle> result;
   result.reserve(polygon.size() - 2);
   for (std::size_t i = 1; i + 1 < polygon.size(); ++i) {
     result.push_back({polygon[0], polygon[i], polygon[i + 1]});
+  }
+  return result;
+}
+
+std::vector<ClipTriangle> clipTriangle(const ClipTriangle& triangle) {
+  ClipAttributeTriangle attributed;
+  for (std::size_t i = 0; i < triangle.size(); ++i) {
+    attributed[i].position = triangle[i];
+  }
+
+  const auto clipped = clipTriangle(attributed);
+  std::vector<ClipTriangle> result;
+  result.reserve(clipped.size());
+  for (const ClipAttributeTriangle& output : clipped) {
+    result.push_back({output[0].position, output[1].position, output[2].position});
   }
   return result;
 }

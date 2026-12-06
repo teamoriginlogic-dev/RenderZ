@@ -26,10 +26,28 @@ bool isFinite(Vec2 point) noexcept {
   return std::isfinite(point.x) && std::isfinite(point.y);
 }
 
+bool isFinite(Vec4 value) noexcept {
+  return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z) &&
+         std::isfinite(value.w);
+}
+
 void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, float depth,
-                           Color color, bool useDepth) noexcept {
+                           Color color, bool useDepth, std::array<RasterVertex, 3>* interpolants,
+                           FragmentShader shader, void* userData) noexcept {
   if (!isFinite(a) || !isFinite(b) || !isFinite(c) || (useDepth && !std::isfinite(depth))) {
     return;
+  }
+  if (interpolants != nullptr) {
+    if (shader == nullptr) {
+      return;
+    }
+    for (const RasterVertex& vertex : *interpolants) {
+      if (!isFinite(vertex.position) || !std::isfinite(vertex.depth) ||
+          !std::isfinite(vertex.reciprocalW) || vertex.reciprocalW <= 0.0f ||
+          !isFinite(vertex.attributes)) {
+        return;
+      }
+    }
   }
 
   double area = edge(a, b, c.x, c.y);
@@ -38,6 +56,10 @@ void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, flo
   }
   if (area < 0.0) {
     std::swap(b, c);
+    if (interpolants != nullptr) {
+      std::swap((*interpolants)[1], (*interpolants)[2]);
+    }
+    area = -area;
   }
 
   const double minX =
@@ -74,7 +96,37 @@ void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, flo
       if (isInsideEdge(edge(a, b, sampleX, sampleY), edgeABTopLeft) &&
           isInsideEdge(edge(b, c, sampleX, sampleY), edgeBCTopLeft) &&
           isInsideEdge(edge(c, a, sampleX, sampleY), edgeCATopLeft)) {
-        if (useDepth) {
+        if (interpolants != nullptr) {
+          const auto& vertices = *interpolants;
+          const double weightA = edge(b, c, sampleX, sampleY) / area;
+          const double weightB = edge(c, a, sampleX, sampleY) / area;
+          const double weightC = edge(a, b, sampleX, sampleY) / area;
+          const float fragmentDepth =
+              static_cast<float>(weightA * vertices[0].depth + weightB * vertices[1].depth +
+                                 weightC * vertices[2].depth);
+          const double reciprocalW = weightA * vertices[0].reciprocalW +
+                                     weightB * vertices[1].reciprocalW +
+                                     weightC * vertices[2].reciprocalW;
+          const Vec4 attributes{
+              static_cast<float>((weightA * vertices[0].attributes.x * vertices[0].reciprocalW +
+                                  weightB * vertices[1].attributes.x * vertices[1].reciprocalW +
+                                  weightC * vertices[2].attributes.x * vertices[2].reciprocalW) /
+                                 reciprocalW),
+              static_cast<float>((weightA * vertices[0].attributes.y * vertices[0].reciprocalW +
+                                  weightB * vertices[1].attributes.y * vertices[1].reciprocalW +
+                                  weightC * vertices[2].attributes.y * vertices[2].reciprocalW) /
+                                 reciprocalW),
+              static_cast<float>((weightA * vertices[0].attributes.z * vertices[0].reciprocalW +
+                                  weightB * vertices[1].attributes.z * vertices[1].reciprocalW +
+                                  weightC * vertices[2].attributes.z * vertices[2].reciprocalW) /
+                                 reciprocalW),
+              static_cast<float>((weightA * vertices[0].attributes.w * vertices[0].reciprocalW +
+                                  weightB * vertices[1].attributes.w * vertices[1].reciprocalW +
+                                  weightC * vertices[2].attributes.w * vertices[2].reciprocalW) /
+                                 reciprocalW)};
+          const RasterFragment fragment{x, y, fragmentDepth, attributes};
+          framebuffer.setPixelDepth(x, y, fragmentDepth, shader(fragment, userData));
+        } else if (useDepth) {
           framebuffer.setPixelDepth(x, y, depth, color);
         } else {
           framebuffer.setPixel(x, y, color);
@@ -87,12 +139,19 @@ void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, flo
 }  // namespace
 
 void rasterizeTriangle(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, Color color) noexcept {
-  rasterizeTriangleImpl(framebuffer, a, b, c, 0.0f, color, false);
+  rasterizeTriangleImpl(framebuffer, a, b, c, 0.0f, color, false, nullptr, nullptr, nullptr);
 }
 
 void rasterizeTriangle(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, float depth,
                        Color color) noexcept {
-  rasterizeTriangleImpl(framebuffer, a, b, c, depth, color, true);
+  rasterizeTriangleImpl(framebuffer, a, b, c, depth, color, true, nullptr, nullptr, nullptr);
+}
+
+void rasterizeTriangle(Framebuffer& framebuffer, const std::array<RasterVertex, 3>& triangle,
+                       FragmentShader shader, void* userData) noexcept {
+  std::array<RasterVertex, 3> reordered = triangle;
+  rasterizeTriangleImpl(framebuffer, reordered[0].position, reordered[1].position,
+                        reordered[2].position, 0.0f, 0, true, &reordered, shader, userData);
 }
 
 }  // namespace sr

@@ -11,7 +11,7 @@ This file lists every planned task for the renderer, in order. A `✓` right aft
 7. ✓ Add back-face culling to skip triangles facing away from the camera.
 8. ✓ Add per-vertex colors and interpolate them across triangle surfaces.
 9. ✓ Add surface normals and basic directional lighting.
-10. Add texture coordinates and a simple texture sampler.
+10. ✓ Add texture coordinates and a simple texture sampler.
 11. Load a basic mesh format such as Wavefront OBJ.
 12. Add keyboard controls to move the camera through a scene.
 13. Handle window resizing and keep the framebuffer and viewport in sync.

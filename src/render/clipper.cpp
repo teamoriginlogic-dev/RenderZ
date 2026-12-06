@@ -51,7 +51,8 @@ bool samePoint(Vec4 a, Vec4 b) noexcept {
 bool isFinite(ClipVertex vertex) noexcept {
   return isFinite(vertex.position) && isFinite(vertex.attributes) &&
          std::isfinite(vertex.normal.x) && std::isfinite(vertex.normal.y) &&
-         std::isfinite(vertex.normal.z);
+         std::isfinite(vertex.normal.z) && std::isfinite(vertex.texCoord.x) &&
+         std::isfinite(vertex.texCoord.y);
 }
 
 Vec3 interpolate(Vec3 a, Vec3 b, float t) noexcept {
@@ -64,14 +65,25 @@ Vec3 interpolate(Vec3 a, Vec3 b, float t) noexcept {
   return lerp(a, b, t);
 }
 
+Vec2 interpolate(Vec2 a, Vec2 b, float t) noexcept {
+  if (t <= 0.0f) {
+    return a;
+  }
+  if (t >= 1.0f) {
+    return b;
+  }
+  return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t};
+}
+
 ClipVertex interpolate(ClipVertex a, ClipVertex b, float t) noexcept {
   return {interpolate(a.position, b.position, t), interpolate(a.attributes, b.attributes, t),
-          interpolate(a.normal, b.normal, t)};
+          interpolate(a.normal, b.normal, t), interpolate(a.texCoord, b.texCoord, t)};
 }
 
 bool samePoint(ClipVertex a, ClipVertex b) noexcept {
   return samePoint(a.position, b.position) && samePoint(a.attributes, b.attributes) &&
-         a.normal.x == b.normal.x && a.normal.y == b.normal.y && a.normal.z == b.normal.z;
+         a.normal.x == b.normal.x && a.normal.y == b.normal.y && a.normal.z == b.normal.z &&
+         a.texCoord.x == b.texCoord.x && a.texCoord.y == b.texCoord.y;
 }
 
 void appendDistinct(Polygon& polygon, ClipVertex point) {

@@ -7,6 +7,8 @@
 
 namespace sr {
 
+class Texture;
+
 // Rasterizes a triangle whose vertices are in framebuffer pixel coordinates, with the origin at
 // the upper left and +Y pointing down. Pixel centers are sampled and shared edges use a top-left
 // fill rule.
@@ -24,6 +26,7 @@ struct RasterVertex {
   Vec4 attributes{};
   // View-space normal used for lighting.
   Vec3 normal{0.0f, 0.0f, 1.0f};
+  Vec2 texCoord{};
 };
 
 struct RasterFragment {
@@ -32,6 +35,7 @@ struct RasterFragment {
   float depth;
   Vec4 attributes;
   Vec3 normal;
+  Vec2 texCoord;
 };
 
 using FragmentShader = Color (*)(const RasterFragment& fragment, void* userData) noexcept;
@@ -50,5 +54,9 @@ void rasterizeColoredTriangle(Framebuffer& framebuffer, const std::array<RasterV
 void rasterizeLitTriangle(Framebuffer& framebuffer, const std::array<RasterVertex, 3>& triangle,
                           Vec3 directionToLight, float ambientIntensity = 0.15f,
                           bool cullBackFaces = false) noexcept;
+
+void rasterizeTexturedTriangle(Framebuffer& framebuffer,
+                               const std::array<RasterVertex, 3>& triangle, const Texture& texture,
+                               bool cullBackFaces = false) noexcept;
 
 }  // namespace sr

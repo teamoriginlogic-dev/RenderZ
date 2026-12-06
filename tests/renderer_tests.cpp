@@ -10,6 +10,7 @@
 #include "render/framebuffer.h"
 #include "render/geometry.h"
 #include "render/rasterizer.h"
+#include "render/texture.h"
 
 namespace {
 
@@ -191,13 +192,17 @@ void testClipper() {
   check(leftClipped.size() == 2, "left-plane clipping triangulates the visible polygon", __FILE__,
         __LINE__);
   const sr::ClipAttributeTriangle attributedCrossing{{
-      {Vec4(-2.0f, 0.0f, 0.0f, 1.0f), Vec4(0.0f, 0.0f, 0.0f, 0.0f), sr::Vec3(0.0f, 0.0f, 1.0f)},
-      {inside[1], Vec4(1.0f, 0.0f, 0.0f, 0.0f), sr::Vec3(0.0f, 1.0f, 0.0f)},
-      {inside[2], Vec4(0.0f, 1.0f, 0.0f, 0.0f), sr::Vec3(1.0f, 0.0f, 0.0f)},
+      {Vec4(-2.0f, 0.0f, 0.0f, 1.0f),
+       Vec4(0.0f, 0.0f, 0.0f, 0.0f),
+       sr::Vec3(0.0f, 0.0f, 1.0f),
+       {0.0f, 0.0f}},
+      {inside[1], Vec4(1.0f, 0.0f, 0.0f, 0.0f), sr::Vec3(0.0f, 1.0f, 0.0f), {1.0f, 0.0f}},
+      {inside[2], Vec4(0.0f, 1.0f, 0.0f, 0.0f), sr::Vec3(1.0f, 0.0f, 0.0f), {0.0f, 1.0f}},
   }};
   const auto attributedClipped = sr::clipTriangle(attributedCrossing);
   bool foundInterpolatedAttribute = false;
   bool foundInterpolatedNormal = false;
+  bool foundInterpolatedTexCoord = false;
   for (const auto& output : attributedClipped) {
     for (const sr::ClipVertex vertex : output) {
       if (nearlyEqual(vertex.position.x, -vertex.position.w) &&
@@ -208,12 +213,18 @@ void testClipper() {
           nearlyEqual(vertex.attributes.x, 0.4f) && nearlyEqual(vertex.normal.y, 0.4f)) {
         foundInterpolatedNormal = true;
       }
+      if (nearlyEqual(vertex.position.x, -vertex.position.w) &&
+          nearlyEqual(vertex.attributes.x, 0.4f) && nearlyEqual(vertex.texCoord.x, 0.4f)) {
+        foundInterpolatedTexCoord = true;
+      }
     }
   }
   check(foundInterpolatedAttribute,
         "clip intersections preserve linearly interpolated vertex attributes", __FILE__, __LINE__);
   check(foundInterpolatedNormal, "clip intersections preserve interpolated normals", __FILE__,
         __LINE__);
+  check(foundInterpolatedTexCoord, "clip intersections preserve interpolated texture coordinates",
+        __FILE__, __LINE__);
   checkCrossing(sr::ClipTriangle{{Vec4(2.0f, 0.0f, 0.0f, 1.0f), inside[1], inside[2]}},
                 "right-plane crossing keeps its visible portion");
   checkCrossing(sr::ClipTriangle{{Vec4(0.0f, -2.0f, 0.0f, 1.0f), inside[1], inside[2]}},
@@ -322,8 +333,8 @@ void testRasterizerDepthTesting() {
 void testRasterizerInterpolatesDepthAndAttributes() {
   const std::array<sr::RasterVertex, 3> triangle{{
       {{0.0f, 0.0f}, 0.2f, 1.0f, {0.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}},
-      {{4.0f, 0.0f}, 0.6f, 0.5f, {1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
-      {{0.0f, 4.0f}, 1.0f, 0.25f, {0.0f, 1.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}},
+      {{4.0f, 0.0f}, 0.6f, 0.5f, {1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {1.0f, 0.0f}},
+      {{0.0f, 4.0f}, 1.0f, 0.25f, {0.0f, 1.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f}},
   }};
 
   sr::Framebuffer framebuffer(4, 4);
@@ -345,6 +356,9 @@ void testRasterizerInterpolatesDepthAndAttributes() {
             nearlyEqual(capture.first.normal.y, 0.0625f / 0.84375f) &&
             nearlyEqual(capture.first.normal.z, 0.75f / 0.84375f),
         "surface normals use perspective-correct interpolation", __FILE__, __LINE__);
+  check(nearlyEqual(capture.first.texCoord.x, 0.0625f / 0.84375f) &&
+            nearlyEqual(capture.first.texCoord.y, 0.03125f / 0.84375f),
+        "texture coordinates use perspective-correct interpolation", __FILE__, __LINE__);
   check(framebuffer.data()[0] == sr::rgba(255, 255, 255),
         "shader output is written through depth testing", __FILE__, __LINE__);
 
@@ -433,6 +447,35 @@ void testRasterizerDirectionalLighting() {
         __FILE__, __LINE__);
 }
 
+void testTextureSampling() {
+  const sr::Color red = sr::rgba(255, 0, 0);
+  const sr::Color green = sr::rgba(0, 255, 0);
+  const sr::Color blue = sr::rgba(0, 0, 255);
+  const sr::Color white = sr::rgba(255, 255, 255);
+  const sr::Texture texture(2, 2, {red, green, blue, white});
+  check(texture.sampleNearest({0.0f, 0.0f}) == red &&
+            texture.sampleNearest({1.0f, 0.0f}) == green &&
+            texture.sampleNearest({0.0f, 1.0f}) == blue &&
+            texture.sampleNearest({1.0f, 1.0f}) == white,
+        "nearest sampler reads each texture corner", __FILE__, __LINE__);
+  check(texture.sampleNearest({-1.0f, 0.5f}) == blue,
+        "nearest sampler clamps UV coordinates to the texture edge", __FILE__, __LINE__);
+  check(texture.sampleNearest({std::numeric_limits<float>::quiet_NaN(), 0.0f}) ==
+            sr::rgba(0, 0, 0, 0),
+        "nearest sampler returns transparent black for non-finite UVs", __FILE__, __LINE__);
+
+  const std::array<sr::RasterVertex, 3> triangle{{
+      {{0.0f, 0.0f}, 0.2f, 1.0f, {}, {0.0f, 0.0f, 1.0f}, {0.0f, 0.0f}},
+      {{4.0f, 0.0f}, 0.2f, 1.0f, {}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f}},
+      {{0.0f, 4.0f}, 0.2f, 1.0f, {}, {0.0f, 0.0f, 1.0f}, {0.0f, 1.0f}},
+  }};
+  sr::Framebuffer framebuffer(4, 4);
+  framebuffer.clear(sr::rgba(0, 0, 0));
+  sr::rasterizeTexturedTriangle(framebuffer, triangle, texture);
+  check(framebuffer.data()[2] == green,
+        "textured rasterizer samples using interpolated UV coordinates", __FILE__, __LINE__);
+}
+
 }  // namespace
 
 int main() {
@@ -449,6 +492,7 @@ int main() {
   testRasterizerBackFaceCulling();
   testRasterizerVertexColors();
   testRasterizerDirectionalLighting();
+  testTextureSampling();
 
   if (failures != 0) {
     std::fprintf(stderr, "%d check(s) failed\n", failures);

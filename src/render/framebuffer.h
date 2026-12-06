@@ -25,11 +25,15 @@ class Framebuffer {
 
   void clear(Color color) noexcept;
   void setPixel(int x, int y, Color color) noexcept;
+  // Smaller finite depths are nearer. Equal depths keep the first pixel written.
+  bool setPixelDepth(int x, int y, float depth, Color color) noexcept;
+  float depthAt(int x, int y) const noexcept;
 
  private:
   int width_;
   int height_;
   std::vector<Color> pixels_;
+  std::vector<float> depth_;
 };
 
 }  // namespace sr

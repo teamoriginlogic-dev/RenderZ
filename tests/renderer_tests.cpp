@@ -1,5 +1,6 @@
 #include <cmath>
 #include <cstdio>
+#include <limits>
 
 #include "core/math.h"
 #include "render/framebuffer.h"
@@ -82,8 +83,23 @@ void testFramebuffer() {
 
   framebuffer.setPixel(-1, 0, sr::rgba(255, 0, 0));
   framebuffer.setPixel(8, 0, sr::rgba(255, 0, 0));
-  check(framebuffer.data()[0] == sr::rgba(10, 20, 30), "out-of-bounds writes are ignored",
-        __FILE__, __LINE__);
+  check(framebuffer.data()[0] == sr::rgba(10, 20, 30), "out-of-bounds writes are ignored", __FILE__,
+        __LINE__);
+
+  check(std::isinf(framebuffer.depthAt(0, 0)), "depth starts at infinity", __FILE__, __LINE__);
+  check(framebuffer.setPixelDepth(1, 1, 0.75f, sr::rgba(40, 50, 60)),
+        "first finite depth write succeeds", __FILE__, __LINE__);
+  check(!framebuffer.setPixelDepth(1, 1, 0.75f, sr::rgba(255, 0, 0)),
+        "equal depth does not overwrite the first pixel", __FILE__, __LINE__);
+  check(!framebuffer.setPixelDepth(1, 1, std::numeric_limits<float>::quiet_NaN(),
+                                   sr::rgba(255, 0, 0)),
+        "non-finite depth is rejected", __FILE__, __LINE__);
+  check(framebuffer.depthAt(1, 1) == 0.75f && framebuffer.data()[1 * 8 + 1] == sr::rgba(40, 50, 60),
+        "rejected depth writes leave color and depth unchanged", __FILE__, __LINE__);
+  framebuffer.clear(sr::rgba(10, 20, 30));
+  check(std::isinf(framebuffer.depthAt(1, 1)) &&
+            framebuffer.data()[1 * 8 + 1] == sr::rgba(10, 20, 30),
+        "clear resets color and depth", __FILE__, __LINE__);
 }
 
 void testGeometryTypes() {
@@ -161,6 +177,31 @@ void testRasterizerDegenerateTriangle() {
   }
 }
 
+void testRasterizerDepthTesting() {
+  const sr::Vec2 a(0.0f, 0.0f);
+  const sr::Vec2 b(4.0f, 0.0f);
+  const sr::Vec2 c(0.0f, 4.0f);
+  const sr::Color background = sr::rgba(0, 0, 0);
+  const sr::Color nearColor = sr::rgba(0, 255, 0);
+  const sr::Color farColor = sr::rgba(255, 0, 0);
+
+  sr::Framebuffer framebuffer(4, 4);
+  framebuffer.clear(background);
+  sr::rasterizeTriangle(framebuffer, a, b, c, 0.8f, farColor);
+  sr::rasterizeTriangle(framebuffer, a, b, c, 0.2f, nearColor);
+  check(framebuffer.data()[0] == nearColor && framebuffer.depthAt(0, 0) == 0.2f,
+        "near triangle replaces previously drawn far triangle", __FILE__, __LINE__);
+
+  sr::rasterizeTriangle(framebuffer, a, b, c, 0.8f, farColor);
+  check(framebuffer.data()[0] == nearColor && framebuffer.depthAt(0, 0) == 0.2f,
+        "far triangle cannot overwrite a nearer triangle", __FILE__, __LINE__);
+
+  framebuffer.clear(background);
+  sr::rasterizeTriangle(framebuffer, a, b, c, std::numeric_limits<float>::infinity(), farColor);
+  check(framebuffer.data()[0] == background && std::isinf(framebuffer.depthAt(0, 0)),
+        "triangle with non-finite depth is discarded", __FILE__, __LINE__);
+}
+
 }  // namespace
 
 int main() {
@@ -171,6 +212,7 @@ int main() {
   testRasterizerSharedEdgeCoverage();
   testRasterizerWindingAndClipping();
   testRasterizerDegenerateTriangle();
+  testRasterizerDepthTesting();
 
   if (failures != 0) {
     std::fprintf(stderr, "%d check(s) failed\n", failures);

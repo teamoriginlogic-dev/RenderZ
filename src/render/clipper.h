@@ -13,6 +13,7 @@ struct ClipVertex {
   Vec4 position;
   Vec4 attributes{};
   Vec3 normal{0.0f, 0.0f, 1.0f};
+  Vec2 texCoord{};
 };
 
 using ClipAttributeTriangle = std::array<ClipVertex, 3>;

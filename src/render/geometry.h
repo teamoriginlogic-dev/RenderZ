@@ -17,6 +17,8 @@ struct Vertex {
   Vec3 color{1.0f, 1.0f, 1.0f};
   // Model-space surface normal; transform it to view space before rasterization.
   Vec3 normal{0.0f, 0.0f, 1.0f};
+  // Texture coordinates use normalized UVs with a top-left origin.
+  Vec2 texCoord{};
 };
 
 // The vertices are stored in their winding order. A front-facing triangle is

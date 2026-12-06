@@ -4,6 +4,8 @@
 #include <cmath>
 #include <utility>
 
+#include "render/texture.h"
+
 namespace sr {
 namespace {
 
@@ -61,6 +63,11 @@ Color directionalLightShader(const RasterFragment& fragment, void* userData) noe
   return colorFromAttributes(fragment.attributes, intensity);
 }
 
+Color textureShader(const RasterFragment& fragment, void* userData) noexcept {
+  const auto* texture = static_cast<const Texture* const*>(userData);
+  return (*texture)->sampleNearest(fragment.texCoord);
+}
+
 void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, float depth,
                            Color color, bool useDepth, std::array<RasterVertex, 3>* interpolants,
                            FragmentShader shader, void* userData, bool cullBackFaces) noexcept {
@@ -74,7 +81,7 @@ void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, flo
     for (const RasterVertex& vertex : *interpolants) {
       if (!isFinite(vertex.position) || !std::isfinite(vertex.depth) ||
           !std::isfinite(vertex.reciprocalW) || vertex.reciprocalW <= 0.0f ||
-          !isFinite(vertex.attributes) || !isFinite(vertex.normal)) {
+          !isFinite(vertex.attributes) || !isFinite(vertex.normal) || !isFinite(vertex.texCoord)) {
         return;
       }
     }
@@ -171,7 +178,16 @@ void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, flo
                                   weightB * vertices[1].normal.z * vertices[1].reciprocalW +
                                   weightC * vertices[2].normal.z * vertices[2].reciprocalW) /
                                  reciprocalW)};
-          const RasterFragment fragment{x, y, fragmentDepth, attributes, normal};
+          const Vec2 texCoord{
+              static_cast<float>((weightA * vertices[0].texCoord.x * vertices[0].reciprocalW +
+                                  weightB * vertices[1].texCoord.x * vertices[1].reciprocalW +
+                                  weightC * vertices[2].texCoord.x * vertices[2].reciprocalW) /
+                                 reciprocalW),
+              static_cast<float>((weightA * vertices[0].texCoord.y * vertices[0].reciprocalW +
+                                  weightB * vertices[1].texCoord.y * vertices[1].reciprocalW +
+                                  weightC * vertices[2].texCoord.y * vertices[2].reciprocalW) /
+                                 reciprocalW)};
+          const RasterFragment fragment{x, y, fragmentDepth, attributes, normal, texCoord};
           framebuffer.setPixelDepth(x, y, fragmentDepth, shader(fragment, userData));
         } else if (useDepth) {
           framebuffer.setPixelDepth(x, y, depth, color);
@@ -215,6 +231,13 @@ void rasterizeLitTriangle(Framebuffer& framebuffer, const std::array<RasterVerte
                           bool cullBackFaces) noexcept {
   LightingContext lighting{normalize(directionToLight), std::clamp(ambientIntensity, 0.0f, 1.0f)};
   rasterizeTriangle(framebuffer, triangle, directionalLightShader, &lighting, cullBackFaces);
+}
+
+void rasterizeTexturedTriangle(Framebuffer& framebuffer,
+                               const std::array<RasterVertex, 3>& triangle, const Texture& texture,
+                               bool cullBackFaces) noexcept {
+  const Texture* texturePointer = &texture;
+  rasterizeTriangle(framebuffer, triangle, textureShader, &texturePointer, cullBackFaces);
 }
 
 }  // namespace sr

@@ -27,6 +27,9 @@ target_compile_features(renderer_core PUBLIC cxx_std_20)
 sr_set_warnings(renderer_core)
 
 find_package(SDL2 CONFIG QUIET)
+find_package(Threads REQUIRED)
+target_link_libraries(renderer_core PUBLIC Threads::Threads)
+
 if(TARGET SDL2::SDL2)
   target_link_libraries(renderer_core PUBLIC SDL2::SDL2)
 else()

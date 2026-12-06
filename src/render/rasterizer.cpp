@@ -1,13 +1,23 @@
 #include "render/rasterizer.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <stdexcept>
+#include <thread>
 #include <utility>
 
 #include "render/texture.h"
 
 namespace sr {
 namespace {
+
+struct ScissorRect {
+  int left;
+  int top;
+  int right;
+  int bottom;
+};
 
 double edge(Vec2 a, Vec2 b, double x, double y) noexcept {
   return (static_cast<double>(b.x) - a.x) * (y - a.y) -
@@ -50,13 +60,8 @@ Color vertexColorShader(const RasterFragment& fragment, void*) noexcept {
   return colorFromAttributes(fragment.attributes, 1.0f);
 }
 
-struct LightingContext {
-  Vec3 directionToLight;
-  float ambientIntensity;
-};
-
 Color directionalLightShader(const RasterFragment& fragment, void* userData) noexcept {
-  const auto& lighting = *static_cast<const LightingContext*>(userData);
+  const auto& lighting = *static_cast<const DirectionalLight*>(userData);
   const Vec3 normal = normalize(fragment.normal);
   const float diffuse = std::max(0.0f, dot(normal, lighting.directionToLight));
   const float intensity = lighting.ambientIntensity + (1.0f - lighting.ambientIntensity) * diffuse;
@@ -70,8 +75,12 @@ Color textureShader(const RasterFragment& fragment, void* userData) noexcept {
 
 void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, float depth,
                            Color color, bool useDepth, std::array<RasterVertex, 3>* interpolants,
-                           FragmentShader shader, void* userData, bool cullBackFaces) noexcept {
+                           FragmentShader shader, void* userData, bool cullBackFaces,
+                           ScissorRect scissor) noexcept {
   if (!isFinite(a) || !isFinite(b) || !isFinite(c) || (useDepth && !std::isfinite(depth))) {
+    return;
+  }
+  if (scissor.left >= scissor.right || scissor.top >= scissor.bottom) {
     return;
   }
   if (interpolants != nullptr) {
@@ -118,10 +127,14 @@ void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, flo
     return;
   }
 
-  const int firstX = static_cast<int>(std::max(0.0, std::ceil(minX - 0.5)));
-  const int finalX = static_cast<int>(std::min(lastPixelX, std::floor(maxX - 0.5)));
-  const int firstY = static_cast<int>(std::max(0.0, std::ceil(minY - 0.5)));
-  const int finalY = static_cast<int>(std::min(lastPixelY, std::floor(maxY - 0.5)));
+  const int firstX =
+      static_cast<int>(std::max({0.0, static_cast<double>(scissor.left), std::ceil(minX - 0.5)}));
+  const int finalX = static_cast<int>(
+      std::min({lastPixelX, static_cast<double>(scissor.right - 1), std::floor(maxX - 0.5)}));
+  const int firstY =
+      static_cast<int>(std::max({0.0, static_cast<double>(scissor.top), std::ceil(minY - 0.5)}));
+  const int finalY = static_cast<int>(
+      std::min({lastPixelY, static_cast<double>(scissor.bottom - 1), std::floor(maxY - 0.5)}));
   if (firstX > finalX || firstY > finalY) {
     return;
   }
@@ -204,13 +217,13 @@ void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, flo
 void rasterizeTriangle(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, Color color,
                        bool cullBackFaces) noexcept {
   rasterizeTriangleImpl(framebuffer, a, b, c, 0.0f, color, false, nullptr, nullptr, nullptr,
-                        cullBackFaces);
+                        cullBackFaces, {0, 0, framebuffer.width(), framebuffer.height()});
 }
 
 void rasterizeTriangle(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, float depth, Color color,
                        bool cullBackFaces) noexcept {
   rasterizeTriangleImpl(framebuffer, a, b, c, depth, color, true, nullptr, nullptr, nullptr,
-                        cullBackFaces);
+                        cullBackFaces, {0, 0, framebuffer.width(), framebuffer.height()});
 }
 
 void rasterizeTriangle(Framebuffer& framebuffer, const std::array<RasterVertex, 3>& triangle,
@@ -218,7 +231,7 @@ void rasterizeTriangle(Framebuffer& framebuffer, const std::array<RasterVertex, 
   std::array<RasterVertex, 3> reordered = triangle;
   rasterizeTriangleImpl(framebuffer, reordered[0].position, reordered[1].position,
                         reordered[2].position, 0.0f, 0, true, &reordered, shader, userData,
-                        cullBackFaces);
+                        cullBackFaces, {0, 0, framebuffer.width(), framebuffer.height()});
 }
 
 void rasterizeColoredTriangle(Framebuffer& framebuffer, const std::array<RasterVertex, 3>& triangle,
@@ -229,8 +242,8 @@ void rasterizeColoredTriangle(Framebuffer& framebuffer, const std::array<RasterV
 void rasterizeLitTriangle(Framebuffer& framebuffer, const std::array<RasterVertex, 3>& triangle,
                           Vec3 directionToLight, float ambientIntensity,
                           bool cullBackFaces) noexcept {
-  LightingContext lighting{normalize(directionToLight), std::clamp(ambientIntensity, 0.0f, 1.0f)};
-  rasterizeTriangle(framebuffer, triangle, directionalLightShader, &lighting, cullBackFaces);
+  DirectionalLight lighting{normalize(directionToLight), std::clamp(ambientIntensity, 0.0f, 1.0f)};
+  rasterizeTriangle(framebuffer, triangle, shadeDirectionalLight, &lighting, cullBackFaces);
 }
 
 void rasterizeTexturedTriangle(Framebuffer& framebuffer,
@@ -238,6 +251,65 @@ void rasterizeTexturedTriangle(Framebuffer& framebuffer,
                                bool cullBackFaces) noexcept {
   const Texture* texturePointer = &texture;
   rasterizeTriangle(framebuffer, triangle, textureShader, &texturePointer, cullBackFaces);
+}
+
+Color shadeDirectionalLight(const RasterFragment& fragment, void* userData) noexcept {
+  if (userData == nullptr) {
+    return rgba(0, 0, 0, 0);
+  }
+  return directionalLightShader(fragment, userData);
+}
+
+void rasterizeTrianglesTiled(Framebuffer& framebuffer, const std::vector<RasterCommand>& commands,
+                             int tileSize, unsigned int workerCount) {
+  if (tileSize <= 0) {
+    throw std::invalid_argument("tile size must be positive");
+  }
+  if (commands.empty()) {
+    return;
+  }
+  for (const RasterCommand& command : commands) {
+    if (command.shader == nullptr) {
+      throw std::invalid_argument("tiled raster commands require a fragment shader");
+    }
+  }
+
+  const int tilesX = (framebuffer.width() - 1) / tileSize + 1;
+  const int tilesY = (framebuffer.height() - 1) / tileSize + 1;
+  const std::size_t tileCount = static_cast<std::size_t>(tilesX) * static_cast<std::size_t>(tilesY);
+  if (workerCount == 0) {
+    const unsigned int availableWorkers = std::thread::hardware_concurrency();
+    workerCount = availableWorkers == 0 ? 1 : std::min(availableWorkers, 8U);
+  }
+  workerCount = static_cast<unsigned int>(std::min<std::size_t>(workerCount, tileCount));
+
+  std::atomic_size_t nextTile{0};
+  std::vector<std::jthread> workers;
+  workers.reserve(workerCount);
+  for (unsigned int worker = 0; worker < workerCount; ++worker) {
+    workers.emplace_back([&] {
+      while (true) {
+        const std::size_t tileIndex = nextTile.fetch_add(1, std::memory_order_relaxed);
+        if (tileIndex >= tileCount) {
+          return;
+        }
+
+        const int tileX = static_cast<int>(tileIndex % static_cast<std::size_t>(tilesX));
+        const int tileY = static_cast<int>(tileIndex / static_cast<std::size_t>(tilesX));
+        const int left = tileX * tileSize;
+        const int top = tileY * tileSize;
+        const ScissorRect scissor{left, top, left + std::min(tileSize, framebuffer.width() - left),
+                                  top + std::min(tileSize, framebuffer.height() - top)};
+
+        for (const RasterCommand& command : commands) {
+          auto triangle = command.triangle;
+          rasterizeTriangleImpl(framebuffer, triangle[0].position, triangle[1].position,
+                                triangle[2].position, 0.0f, 0, true, &triangle, command.shader,
+                                command.userData, command.cullBackFaces, scissor);
+        }
+      }
+    });
+  }
 }
 
 }  // namespace sr

@@ -5,6 +5,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 #include "core/math.h"
 #include "render/camera.h"
@@ -49,6 +50,10 @@ sr::Color captureFragment(const sr::RasterFragment& fragment, void* userData) no
   }
   ++capture.count;
   return sr::rgba(255, 255, 255);
+}
+
+sr::Color constantFragmentColor(const sr::RasterFragment&, void* userData) noexcept {
+  return *static_cast<const sr::Color*>(userData);
 }
 
 void testVectorMath() {
@@ -432,6 +437,49 @@ void testRasterizerPartialDepthOrdering() {
         "partial depth ordering is independent of draw order", __FILE__, __LINE__);
 }
 
+void testTiledRasterizerMatchesSequentialDrawing() {
+  const sr::Color background = sr::rgba(0, 0, 0);
+  sr::Color farColor = sr::rgba(255, 0, 0);
+  sr::Color nearColor = sr::rgba(0, 255, 0);
+  const std::array<sr::RasterVertex, 3> farTriangle{{
+      {{0.0f, 0.0f}, 0.8f},
+      {{6.0f, 0.0f}, 0.8f},
+      {{0.0f, 4.0f}, 0.8f},
+  }};
+  const std::array<sr::RasterVertex, 3> nearTriangle{{
+      {{0.0f, 0.0f}, 0.2f},
+      {{3.0f, 0.0f}, 0.2f},
+      {{0.0f, 3.0f}, 0.2f},
+  }};
+  const std::vector<sr::RasterCommand> commands{
+      {farTriangle, constantFragmentColor, &farColor, false},
+      {nearTriangle, constantFragmentColor, &nearColor, false},
+  };
+
+  sr::Framebuffer sequential(6, 4);
+  sequential.clear(background);
+  for (const sr::RasterCommand& command : commands) {
+    sr::rasterizeTriangle(sequential, command.triangle, command.shader, command.userData,
+                          command.cullBackFaces);
+  }
+
+  sr::Framebuffer tiled(6, 4);
+  tiled.clear(background);
+  sr::rasterizeTrianglesTiled(tiled, commands, 2, 4);
+  for (int y = 0; y < tiled.height(); ++y) {
+    for (int x = 0; x < tiled.width(); ++x) {
+      const std::size_t index = static_cast<std::size_t>(y) * tiled.width() + x;
+      check(tiled.data()[index] == sequential.data()[index],
+            "tiled rendering matches sequential color output", __FILE__, __LINE__);
+      const float tiledDepth = tiled.depthAt(x, y);
+      const float sequentialDepth = sequential.depthAt(x, y);
+      check((std::isinf(tiledDepth) && std::isinf(sequentialDepth)) ||
+                nearlyEqual(tiledDepth, sequentialDepth),
+            "tiled rendering matches sequential depth output", __FILE__, __LINE__);
+    }
+  }
+}
+
 void testRasterizerInterpolatesDepthAndAttributes() {
   const std::array<sr::RasterVertex, 3> triangle{{
       {{0.0f, 0.0f}, 0.2f, 1.0f, {0.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}},
@@ -592,6 +640,7 @@ int main() {
   testRasterizerDegenerateTriangle();
   testRasterizerDepthTesting();
   testRasterizerPartialDepthOrdering();
+  testTiledRasterizerMatchesSequentialDrawing();
   testRasterizerInterpolatesDepthAndAttributes();
   testRasterizerBackFaceCulling();
   testRasterizerVertexColors();

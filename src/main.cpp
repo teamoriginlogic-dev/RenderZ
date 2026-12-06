@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string_view>
+#include <vector>
 
 #include "core/math.h"
 #include "platform/window.h"
@@ -103,7 +104,8 @@ void renderFrame(sr::Framebuffer& framebuffer, const sr::Camera& camera) {
 
   const sr::Mat4 view = camera.viewMatrix();
   const sr::Mat4 viewProjection = camera.projectionMatrix() * view;
-  const sr::Vec3 directionToLight = sr::normalize(sr::Vec3(-0.4f, 0.7f, 1.0f));
+  sr::DirectionalLight light{sr::normalize(sr::Vec3(-0.4f, 0.7f, 1.0f)), 0.18f};
+  std::vector<sr::RasterCommand> commands;
 
   for (const sr::Triangle& triangle : scene) {
     sr::ClipAttributeTriangle clipVertices{};
@@ -133,10 +135,12 @@ void renderFrame(sr::Framebuffer& framebuffer, const sr::Camera& camera) {
                              vertex.attributes,  vertex.normal, vertex.texCoord};
       }
       if (valid) {
-        sr::rasterizeLitTriangle(framebuffer, rasterTriangle, directionToLight, 0.18f, true);
+        commands.push_back({rasterTriangle, sr::shadeDirectionalLight, &light, true});
       }
     }
   }
+
+  sr::rasterizeTrianglesTiled(framebuffer, commands);
 }
 
 }  // namespace

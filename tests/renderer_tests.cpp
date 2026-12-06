@@ -394,6 +394,44 @@ void testRasterizerDepthTesting() {
         "triangle with non-finite depth is discarded", __FILE__, __LINE__);
 }
 
+void testRasterizerPartialDepthOrdering() {
+  const sr::Vec2 a(0.0f, 0.0f);
+  const sr::Vec2 farB(4.0f, 0.0f);
+  const sr::Vec2 farC(0.0f, 4.0f);
+  const sr::Vec2 nearB(2.0f, 0.0f);
+  const sr::Vec2 nearC(0.0f, 2.0f);
+  const sr::Color background = sr::rgba(0, 0, 0);
+  const sr::Color nearColor = sr::rgba(0, 255, 0);
+  const sr::Color farColor = sr::rgba(255, 0, 0);
+
+  const auto draw = [&](sr::Framebuffer& framebuffer, bool nearFirst) {
+    framebuffer.clear(background);
+    const auto drawNear = [&] {
+      sr::rasterizeTriangle(framebuffer, a, nearB, nearC, 0.2f, nearColor);
+    };
+    const auto drawFar = [&] {
+      sr::rasterizeTriangle(framebuffer, a, farB, farC, 0.8f, farColor);
+    };
+    if (nearFirst) {
+      drawNear();
+      drawFar();
+    } else {
+      drawFar();
+      drawNear();
+    }
+  };
+
+  sr::Framebuffer farFirst(4, 4);
+  draw(farFirst, false);
+  check(farFirst.data()[0] == nearColor && farFirst.data()[2] == farColor,
+        "partial overlap keeps the near triangle and visible far triangle", __FILE__, __LINE__);
+
+  sr::Framebuffer nearFirst(4, 4);
+  draw(nearFirst, true);
+  check(nearFirst.data()[0] == nearColor && nearFirst.data()[2] == farColor,
+        "partial depth ordering is independent of draw order", __FILE__, __LINE__);
+}
+
 void testRasterizerInterpolatesDepthAndAttributes() {
   const std::array<sr::RasterVertex, 3> triangle{{
       {{0.0f, 0.0f}, 0.2f, 1.0f, {0.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}},
@@ -553,6 +591,7 @@ int main() {
   testRasterizerWindingAndClipping();
   testRasterizerDegenerateTriangle();
   testRasterizerDepthTesting();
+  testRasterizerPartialDepthOrdering();
   testRasterizerInterpolatesDepthAndAttributes();
   testRasterizerBackFaceCulling();
   testRasterizerVertexColors();

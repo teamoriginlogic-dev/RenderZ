@@ -13,6 +13,8 @@ namespace sr {
 // at the upper left and their +Y direction points down.
 struct Vertex {
   Vec3 position{};
+  // Linear RGB, defaulting to white so existing position-only vertices remain visible.
+  Vec3 color{1.0f, 1.0f, 1.0f};
 };
 
 // The vertices are stored in their winding order. A front-facing triangle is

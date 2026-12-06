@@ -2,6 +2,8 @@
 #include <cmath>
 #include <cstdio>
 #include <limits>
+#include <sstream>
+#include <stdexcept>
 #include <utility>
 
 #include "core/math.h"
@@ -9,6 +11,7 @@
 #include "render/clipper.h"
 #include "render/framebuffer.h"
 #include "render/geometry.h"
+#include "render/mesh.h"
 #include "render/rasterizer.h"
 #include "render/texture.h"
 
@@ -158,6 +161,56 @@ void testGeometryTypes() {
   const sr::Vec3 edge02 = triangle.vertices[2].position - triangle.vertices[0].position;
   check(nearlyEqual(sr::cross(edge01, edge02), sr::Vec3(0.0f, 0.0f, 4.0f)),
         "counter-clockwise vertices produce a front-facing normal", __FILE__, __LINE__);
+}
+
+void testObjLoader() {
+  std::istringstream quadObj(
+      "# A quad with UVs and one non-unit normal\n"
+      "v 0 0 0\n"
+      "v 1 0 0\n"
+      "v 1 1 0\n"
+      "v 0 1 0\n"
+      "vt 0 0\n"
+      "vt 1 0\n"
+      "vt 1 1\n"
+      "vt 0 1\n"
+      "vn 0 0 2\n"
+      "f 1/1/1 2/2/1 3/3/1 4/4/1\n");
+  const sr::Mesh quad = sr::loadObj(quadObj);
+  check(quad.triangles.size() == 2, "OBJ quad is triangulated as a fan", __FILE__, __LINE__);
+  if (quad.triangles.size() == 2) {
+    const auto& first = quad.triangles[0].vertices;
+    const auto& second = quad.triangles[1].vertices;
+    check(nearlyEqual(first[0].position, sr::Vec3(0.0f, 0.0f, 0.0f)) &&
+              nearlyEqual(first[1].position, sr::Vec3(1.0f, 0.0f, 0.0f)) &&
+              nearlyEqual(first[2].position, sr::Vec3(1.0f, 1.0f, 0.0f)) &&
+              nearlyEqual(second[0].position, first[0].position) &&
+              nearlyEqual(second[1].position, first[2].position) &&
+              nearlyEqual(second[2].position, sr::Vec3(0.0f, 1.0f, 0.0f)),
+          "OBJ fan preserves face winding and vertex order", __FILE__, __LINE__);
+    check(nearlyEqual(first[1].texCoord.x, 1.0f) && nearlyEqual(first[2].texCoord.y, 1.0f),
+          "OBJ texture coordinates are loaded", __FILE__, __LINE__);
+    check(nearlyEqual(first[0].normal, sr::Vec3(0.0f, 0.0f, 1.0f)), "OBJ normals are normalized",
+          __FILE__, __LINE__);
+  }
+
+  std::istringstream negativeIndexObj("v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf -4 -3 -2 -1\n");
+  const sr::Mesh negativeIndexMesh = sr::loadObj(negativeIndexObj);
+  check(negativeIndexMesh.triangles.size() == 2 &&
+            nearlyEqual(negativeIndexMesh.triangles[0].vertices[0].position,
+                        sr::Vec3(0.0f, 0.0f, 0.0f)) &&
+            nearlyEqual(negativeIndexMesh.triangles[0].vertices[0].normal,
+                        sr::Vec3(0.0f, 0.0f, 1.0f)),
+        "OBJ negative indices and generated face normals are supported", __FILE__, __LINE__);
+
+  std::istringstream invalidObj("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 0 1 2\n");
+  bool rejectedInvalidIndex = false;
+  try {
+    static_cast<void>(sr::loadObj(invalidObj));
+  } catch (const std::runtime_error&) {
+    rejectedInvalidIndex = true;
+  }
+  check(rejectedInvalidIndex, "OBJ zero indices are rejected", __FILE__, __LINE__);
 }
 
 bool insideClipVolume(sr::Vec4 point) {
@@ -483,6 +536,7 @@ int main() {
   testMatrixMath();
   testFramebuffer();
   testGeometryTypes();
+  testObjLoader();
   testClipper();
   testRasterizerSharedEdgeCoverage();
   testRasterizerWindingAndClipping();

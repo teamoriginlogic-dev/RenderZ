@@ -25,8 +25,9 @@ The project includes:
 - Optional back-face culling using the counter-clockwise front-face convention
 - Per-vertex normals with ambient and directional diffuse lighting
 - Perspective-correct texture coordinates and a clamped nearest-neighbor sampler
+- Wavefront OBJ loading for positions, texture coordinates, normals, and polygon faces
 - SDL2 window presentation
-- Unit tests for math, geometry, framebuffer, clipping, depth, interpolation, lighting, and textures
+- Unit tests for math, geometry, OBJ loading, framebuffer, clipping, depth, interpolation, lighting, and textures
 
 The app still draws a placeholder gradient in `renderFrame()`; triangle
 rasterization is available as a framebuffer-space helper but is not yet wired
@@ -89,6 +90,9 @@ prints an error and exits.
   [src/render/rasterizer.cpp](src/render/rasterizer.cpp) rasterize
   framebuffer-space triangles; [src/render/clipper.h](src/render/clipper.h)
   clips homogeneous clip-space triangles to the camera view volume.
+- Mesh loading: [src/render/mesh.h](src/render/mesh.h) and
+  [src/render/mesh.cpp](src/render/mesh.cpp) load and triangulate Wavefront OBJ
+  meshes.
 - Tests: [tests/renderer_tests.cpp](tests/renderer_tests.cpp) covers math,
   framebuffer, geometry, clipper, and rasterizer behavior.
 - Project guidance: [CONTRIBUTION.md](CONTRIBUTION.md) describes the

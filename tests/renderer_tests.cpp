@@ -146,6 +146,11 @@ void testFramebuffer() {
   check(std::isinf(framebuffer.depthAt(1, 1)) &&
             framebuffer.data()[1 * 8 + 1] == sr::rgba(10, 20, 30),
         "clear resets color and depth", __FILE__, __LINE__);
+
+  sr::Framebuffer resized(2, 2);
+  resized = sr::Framebuffer(3, 5);
+  check(resized.width() == 3 && resized.height() == 5 && std::isinf(resized.depthAt(2, 4)),
+        "resized framebuffer replaces color and depth storage", __FILE__, __LINE__);
 }
 
 void testGeometryTypes() {

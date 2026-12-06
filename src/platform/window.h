@@ -14,6 +14,11 @@ struct CameraInput {
   float forward = 0.0f;
 };
 
+struct WindowSize {
+  int width = 0;
+  int height = 0;
+};
+
 // Thin SDL2 wrapper used to present a Framebuffer on screen.
 class Window {
  public:
@@ -27,6 +32,7 @@ class Window {
 
   bool create(int width, int height, const std::string& title);
   void present(const Framebuffer& framebuffer);
+  WindowSize size() const noexcept;
   bool shouldClose();
   CameraInput cameraInput() const noexcept;
   bool isOpen() const noexcept;

@@ -31,6 +31,16 @@ class Camera {
   void setUp(Vec3 up) noexcept { up_ = up; }
   void setAspectRatio(float aspectRatio) noexcept { aspectRatio_ = aspectRatio; }
 
+  // Moves along the camera's local right, up, and forward axes and keeps its view direction.
+  void moveLocal(Vec3 distance) noexcept {
+    const Vec3 forward = normalize(target_ - position_);
+    const Vec3 right = normalize(cross(forward, up_));
+    const Vec3 trueUp = normalize(cross(right, forward));
+    const Vec3 movement = right * distance.x + trueUp * distance.y + forward * distance.z;
+    position_ += movement;
+    target_ += movement;
+  }
+
   Mat4 viewMatrix() const noexcept { return lookAt(position_, target_, up_); }
 
   Mat4 projectionMatrix() const noexcept {

@@ -97,6 +97,20 @@ bool Window::shouldClose() {
   return impl_->quit;
 }
 
+CameraInput Window::cameraInput() const noexcept {
+  if (impl_ == nullptr) {
+    return {};
+  }
+
+  const Uint8* keys = SDL_GetKeyboardState(nullptr);
+  if (keys == nullptr) {
+    return {};
+  }
+  return {static_cast<float>(keys[SDL_SCANCODE_D]) - static_cast<float>(keys[SDL_SCANCODE_A]),
+          static_cast<float>(keys[SDL_SCANCODE_E]) - static_cast<float>(keys[SDL_SCANCODE_Q]),
+          static_cast<float>(keys[SDL_SCANCODE_W]) - static_cast<float>(keys[SDL_SCANCODE_S])};
+}
+
 void Window::close() {
   if (impl_ == nullptr) {
     return;

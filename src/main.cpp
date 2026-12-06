@@ -1,12 +1,17 @@
 #include <algorithm>
-#include <cmath>
+#include <array>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <string_view>
 
 #include "core/math.h"
 #include "platform/window.h"
+#include "render/camera.h"
+#include "render/clipper.h"
 #include "render/framebuffer.h"
+#include "render/geometry.h"
+#include "render/rasterizer.h"
 
 namespace {
 
@@ -24,6 +29,8 @@ void printUsage(const char* program) {
       "  --width <pixels>   framebuffer width (default 960)\n"
       "  --height <pixels>  framebuffer height (default 540)\n"
       "  --frames <count>   stop after N frames, 0 runs until closed (default 0)\n"
+      "  WASD               move forward, backward, left, and right\n"
+      "  Q / E              move down and up\n"
       "  --help             show this message\n",
       program);
 }
@@ -77,33 +84,57 @@ bool parseArgs(int argc, char** argv, Options& options) {
   return true;
 }
 
-sr::Color toColor(sr::Vec3 rgb) {
-  const auto channel = [](float value) {
-    const float clamped = std::clamp(value, 0.0f, 1.0f);
-    return static_cast<std::uint8_t>(clamped * 255.0f + 0.5f);
-  };
-  return sr::rgba(channel(rgb.x), channel(rgb.y), channel(rgb.z));
+sr::Vertex makeVertex(sr::Vec3 position, sr::Vec3 color) {
+  return {position, color, {0.0f, 0.0f, 1.0f}};
 }
 
-// Placeholder scene: an animated vertical gradient. Geometry submission is
-// not wired into the frame loop yet.
-void renderFrame(sr::Framebuffer& framebuffer, int frame) {
-  const float shift = 0.5f + 0.5f * std::sin(static_cast<float>(frame) * 0.05f);
-  const sr::Vec3 top =
-      sr::lerp(sr::Vec3(0.05f, 0.10f, 0.25f), sr::Vec3(0.25f, 0.05f, 0.30f), shift);
-  const sr::Vec3 bottom =
-      sr::lerp(sr::Vec3(0.90f, 0.55f, 0.20f), sr::Vec3(0.20f, 0.60f, 0.75f), shift);
+void renderFrame(sr::Framebuffer& framebuffer, const sr::Camera& camera) {
+  const sr::Color background = sr::rgba(18, 22, 32);
+  framebuffer.clear(background);
 
-  const int width = framebuffer.width();
-  const int height = framebuffer.height();
-  const float invWidth = width > 1 ? 1.0f / static_cast<float>(width - 1) : 0.0f;
-  const float invHeight = height > 1 ? 1.0f / static_cast<float>(height - 1) : 0.0f;
+  const std::array<sr::Triangle, 2> scene{{
+      {{{makeVertex({-1.5f, -1.0f, 0.0f}, {1.0f, 0.15f, 0.12f}),
+         makeVertex({1.5f, -1.0f, 0.0f}, {0.12f, 0.9f, 0.3f}),
+         makeVertex({0.0f, 1.35f, 0.0f}, {0.15f, 0.35f, 1.0f})}}},
+      {{{makeVertex({-0.55f, -0.35f, 0.7f}, {1.0f, 0.75f, 0.1f}),
+         makeVertex({0.55f, -0.35f, 0.7f}, {0.1f, 0.85f, 1.0f}),
+         makeVertex({0.0f, 0.65f, 0.7f}, {0.95f, 0.15f, 0.9f})}}},
+  }};
 
-  for (int y = 0; y < height; ++y) {
-    const sr::Vec3 row = sr::lerp(top, bottom, static_cast<float>(y) * invHeight);
-    for (int x = 0; x < width; ++x) {
-      const float horizontal = 0.85f + 0.15f * (static_cast<float>(x) * invWidth);
-      framebuffer.setPixel(x, y, toColor(row * horizontal));
+  const sr::Mat4 view = camera.viewMatrix();
+  const sr::Mat4 viewProjection = camera.projectionMatrix() * view;
+  const sr::Vec3 directionToLight = sr::normalize(sr::Vec3(-0.4f, 0.7f, 1.0f));
+
+  for (const sr::Triangle& triangle : scene) {
+    sr::ClipAttributeTriangle clipVertices{};
+    for (std::size_t i = 0; i < triangle.vertices.size(); ++i) {
+      const sr::Vertex& vertex = triangle.vertices[i];
+      const sr::Vec4 clipPosition = viewProjection * sr::Vec4(vertex.position, 1.0f);
+      const sr::Vec3 viewNormal = sr::normalize((view * sr::Vec4(vertex.normal, 0.0f)).xyz());
+      clipVertices[i] = {clipPosition, sr::Vec4(vertex.color, 1.0f), viewNormal, vertex.texCoord};
+    }
+
+    for (const sr::ClipAttributeTriangle& clipped : sr::clipTriangle(clipVertices)) {
+      std::array<sr::RasterVertex, 3> rasterTriangle{};
+      bool valid = true;
+      for (std::size_t i = 0; i < clipped.size(); ++i) {
+        const sr::ClipVertex& vertex = clipped[i];
+        if (vertex.position.w <= 0.0f) {
+          valid = false;
+          break;
+        }
+        const float reciprocalW = 1.0f / vertex.position.w;
+        const float ndcX = vertex.position.x * reciprocalW;
+        const float ndcY = vertex.position.y * reciprocalW;
+        const float depth = vertex.position.z * reciprocalW;
+        const float screenX = (ndcX * 0.5f + 0.5f) * static_cast<float>(framebuffer.width());
+        const float screenY = (0.5f - ndcY * 0.5f) * static_cast<float>(framebuffer.height());
+        rasterTriangle[i] = {{screenX, screenY}, depth,         reciprocalW,
+                             vertex.attributes,  vertex.normal, vertex.texCoord};
+      }
+      if (valid) {
+        sr::rasterizeLitTriangle(framebuffer, rasterTriangle, directionToLight, 0.18f, true);
+      }
     }
   }
 }
@@ -122,6 +153,8 @@ int main(int argc, char** argv) {
   }
 
   sr::Framebuffer framebuffer(options.width, options.height);
+  sr::Camera camera({0.0f, 0.0f, 5.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, sr::radians(60.0f),
+                    static_cast<float>(options.width) / static_cast<float>(options.height));
   sr::platform::Window window;
 
   if (!window.create(options.width, options.height, "software-renderer")) {
@@ -129,15 +162,28 @@ int main(int argc, char** argv) {
     return 1;
   }
 
+  using Clock = std::chrono::steady_clock;
+  auto previousFrame = Clock::now();
   int frame = 0;
   while (true) {
-    renderFrame(framebuffer, frame);
-    ++frame;
-
-    window.present(framebuffer);
     if (window.shouldClose()) {
       break;
     }
+
+    const auto now = Clock::now();
+    const float deltaSeconds =
+        std::clamp(std::chrono::duration<float>(now - previousFrame).count(), 0.0f, 0.1f);
+    previousFrame = now;
+    const sr::platform::CameraInput input = window.cameraInput();
+    sr::Vec3 movement(input.right, input.up, input.forward);
+    if (sr::length(movement) > 1.0f) {
+      movement = sr::normalize(movement);
+    }
+    camera.moveLocal(movement * (2.5f * deltaSeconds));
+
+    renderFrame(framebuffer, camera);
+    window.present(framebuffer);
+    ++frame;
 
     if (options.frames > 0 && frame >= options.frames) {
       break;

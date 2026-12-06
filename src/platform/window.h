@@ -8,6 +8,12 @@ class Framebuffer;
 
 namespace sr::platform {
 
+struct CameraInput {
+  float right = 0.0f;
+  float up = 0.0f;
+  float forward = 0.0f;
+};
+
 // Thin SDL2 wrapper used to present a Framebuffer on screen.
 class Window {
  public:
@@ -22,6 +28,7 @@ class Window {
   bool create(int width, int height, const std::string& title);
   void present(const Framebuffer& framebuffer);
   bool shouldClose();
+  CameraInput cameraInput() const noexcept;
   bool isOpen() const noexcept;
   void close();
 

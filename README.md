@@ -27,7 +27,7 @@ The project includes:
 - Perspective-correct texture coordinates and a clamped nearest-neighbor sampler
 - Wavefront OBJ loading for positions, texture coordinates, normals, and polygon faces
 - Keyboard camera movement through a small rendered 3D scene
-- SDL2 window presentation
+- Resizable SDL2 window with the framebuffer and camera viewport kept in sync
 - Unit tests for math, geometry, OBJ loading, framebuffer, clipping, depth, interpolation, lighting, and textures
 
 The app renders a small shaded triangle scene and updates the camera from keyboard input.
@@ -71,6 +71,7 @@ prints an error and exits.
 
 Use W/S to move forward and backward, A/D to strafe, and Q/E to move down and
 up. Movement speed is scaled by frame time; Escape closes the window.
+Resize the window to update the framebuffer dimensions and camera aspect ratio.
 
 ## Project files
 

@@ -11,6 +11,8 @@ struct Window::Impl {
   SDL_Window* window = nullptr;
   SDL_Renderer* renderer = nullptr;
   SDL_Texture* texture = nullptr;
+  int textureWidth = 0;
+  int textureHeight = 0;
   bool quit = false;
 };
 
@@ -32,7 +34,7 @@ bool Window::create(int width, int height, const std::string& title) {
 
   auto* impl = new Impl();
   impl->window = SDL_CreateWindow(title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                  width, height, SDL_WINDOW_SHOWN);
+                                  width, height, SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
   if (impl->window == nullptr) {
     std::fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
     SDL_Quit();
@@ -64,14 +66,30 @@ bool Window::create(int width, int height, const std::string& title) {
     delete impl;
     return false;
   }
+  impl->textureWidth = width;
+  impl->textureHeight = height;
 
   impl_ = impl;
   return true;
 }
 
 void Window::present(const Framebuffer& framebuffer) {
-  if (impl_ == nullptr || impl_->texture == nullptr) {
+  if (impl_ == nullptr || impl_->renderer == nullptr) {
     return;
+  }
+
+  if (framebuffer.width() != impl_->textureWidth || framebuffer.height() != impl_->textureHeight) {
+    SDL_Texture* resizedTexture =
+        SDL_CreateTexture(impl_->renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING,
+                          framebuffer.width(), framebuffer.height());
+    if (resizedTexture == nullptr) {
+      std::fprintf(stderr, "SDL_CreateTexture failed after resize: %s\n", SDL_GetError());
+      return;
+    }
+    SDL_DestroyTexture(impl_->texture);
+    impl_->texture = resizedTexture;
+    impl_->textureWidth = framebuffer.width();
+    impl_->textureHeight = framebuffer.height();
   }
 
   SDL_UpdateTexture(impl_->texture, nullptr, framebuffer.data(),
@@ -79,6 +97,16 @@ void Window::present(const Framebuffer& framebuffer) {
   SDL_RenderClear(impl_->renderer);
   SDL_RenderCopy(impl_->renderer, impl_->texture, nullptr, nullptr);
   SDL_RenderPresent(impl_->renderer);
+}
+
+WindowSize Window::size() const noexcept {
+  if (impl_ == nullptr || impl_->window == nullptr) {
+    return {};
+  }
+
+  WindowSize result;
+  SDL_GetWindowSize(impl_->window, &result.width, &result.height);
+  return result;
 }
 
 bool Window::shouldClose() {

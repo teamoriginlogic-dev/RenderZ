@@ -170,6 +170,14 @@ int main(int argc, char** argv) {
       break;
     }
 
+    const sr::platform::WindowSize windowSize = window.size();
+    if (windowSize.width > 0 && windowSize.height > 0 &&
+        (windowSize.width != framebuffer.width() || windowSize.height != framebuffer.height())) {
+      framebuffer = sr::Framebuffer(windowSize.width, windowSize.height);
+      camera.setAspectRatio(static_cast<float>(windowSize.width) /
+                            static_cast<float>(windowSize.height));
+    }
+
     const auto now = Clock::now();
     const float deltaSeconds =
         std::clamp(std::chrono::duration<float>(now - previousFrame).count(), 0.0f, 0.1f);

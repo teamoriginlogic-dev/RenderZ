@@ -9,7 +9,7 @@
 - [Next steps](#next-steps)
 - [License](#license)
 
-A C++20 project template for a graphics renderer that runs on the CPU.
+A C++20 software renderer that draws on the CPU and presents its framebuffer in an SDL2 window.
 
 It provides the scaffolding around the renderer itself:
 

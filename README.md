@@ -5,7 +5,7 @@
 - [Requirements](#requirements)
 - [Contribution](#contribution)
   - [Options](#options)
-- [Layout](#layout)
+- [Project files](#project-files)
 - [Next steps](#next-steps)
 - [License](#license)
 
@@ -44,10 +44,12 @@ ctest --preset default
 ./build/software-renderer --help
 ```
 
-The `default` preset configures a Release build in `build/`. CMake incrementally
-rebuilds targets affected by changes. CTest runs the test executables after they
-have been built; it does not compile them. To use a custom configuration or
-generator, pass the corresponding options to CMake directly.
+The [default preset](CMakePresets.json) configures a Release build in `build/`.
+CMake incrementally rebuilds targets affected by changes. CTest runs the test
+executables after they have been built; it does not compile them. For the full
+Git, contribution, and validation workflow, see [CONTRIBUTION.md](CONTRIBUTION.md)
+and [AGENTS.md](AGENTS.md). To use a custom configuration or generator, pass
+the corresponding options to CMake directly.
 
 ### Options
 
@@ -61,23 +63,38 @@ generator, pass the corresponding options to CMake directly.
 SDL2 is required at configure time. If the program cannot open a window, it
 prints an error and exits.
 
-## Layout
+## Project files
 
-```
-src/core/math.h            vector and matrix types
-src/render/framebuffer.*   color buffer
-src/render/geometry.h      vertex and triangle types
-src/render/rasterizer.*    framebuffer-space triangle rasterization
-src/platform/window.*      SDL2 window and texture blit
-src/main.cpp               argument parsing and frame loop
-tests/renderer_tests.cpp   unit tests
-ROADMAP.md                 planned tasks and progress
-```
+- Build configuration: [CMakeLists.txt](CMakeLists.txt) defines the targets and
+  dependencies; [CMakePresets.json](CMakePresets.json) defines the default
+  Release preset.
+- Application: [src/main.cpp](src/main.cpp) handles command-line options,
+  renders the placeholder gradient, and runs the frame loop.
+- Core math: [src/core/math.h](src/core/math.h) contains vector and matrix
+  types and transforms.
+- Platform: [src/platform/window.h](src/platform/window.h) and
+  [src/platform/window.cpp](src/platform/window.cpp) wrap SDL2 window creation,
+  events, and framebuffer presentation.
+- Rendering: [src/render/framebuffer.h](src/render/framebuffer.h) and
+  [src/render/framebuffer.cpp](src/render/framebuffer.cpp) implement the color
+  buffer; [src/render/geometry.h](src/render/geometry.h) defines vertices and
+  triangles; [src/render/rasterizer.h](src/render/rasterizer.h) and
+  [src/render/rasterizer.cpp](src/render/rasterizer.cpp) rasterize
+  framebuffer-space triangles.
+- Tests: [tests/renderer_tests.cpp](tests/renderer_tests.cpp) covers math,
+  framebuffer, geometry, and rasterizer behavior.
+- Project guidance: [CONTRIBUTION.md](CONTRIBUTION.md) describes the
+  contribution workflow, [AGENTS.md](AGENTS.md) has the repository instructions,
+  and [ROADMAP.md](ROADMAP.md) tracks planned renderer work.
+- Other project files: [LICENSE](LICENSE) contains the MIT license,
+  [.clang-format](.clang-format) sets C++ formatting, and
+  [.gitignore](.gitignore) lists generated and local files to ignore.
 
 ## Next steps
 
-The planned tasks are listed in [ROADMAP.md](ROADMAP.md). A `✓` after a task's number means it is done.
+The planned tasks and their completion status are listed in
+[ROADMAP.md](ROADMAP.md). A `✓` after a task's number means it is done.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT; see [LICENSE](LICENSE).

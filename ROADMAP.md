@@ -13,7 +13,7 @@ This file lists every planned task for the renderer, in order. A `✓` right aft
 9. ✓ Add surface normals and basic directional lighting.
 10. ✓ Add texture coordinates and a simple texture sampler.
 11. ✓ Load a basic mesh format such as Wavefront OBJ.
-12. Add keyboard controls to move the camera through a scene.
+12. ✓ Add keyboard controls to move the camera through a scene.
 13. Handle window resizing and keep the framebuffer and viewport in sync.
 14. Add rasterizer tests for edge coverage, degenerate triangles, clipping, and depth ordering.
 15. Split rasterization into tiles and process tiles across worker threads.

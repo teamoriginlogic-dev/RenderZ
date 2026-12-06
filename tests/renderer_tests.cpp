@@ -106,6 +106,12 @@ void testMatrixMath() {
   check(nearlyEqual(cameraClip.x / cameraClip.w, 0.0f) &&
             nearlyEqual(cameraClip.y / cameraClip.w, 0.0f),
         "camera view-projection maps its target to screen center", __FILE__, __LINE__);
+
+  sr::Camera movingCamera(Vec3(0.0f, 0.0f, 5.0f), Vec3(0.0f, 0.0f, 0.0f));
+  movingCamera.moveLocal(Vec3(1.0f, 2.0f, 3.0f));
+  check(nearlyEqual(movingCamera.position(), Vec3(1.0f, 2.0f, 2.0f)) &&
+            nearlyEqual(movingCamera.target(), Vec3(1.0f, 2.0f, -3.0f)),
+        "camera local movement translates position and target together", __FILE__, __LINE__);
 }
 
 void testFramebuffer() {

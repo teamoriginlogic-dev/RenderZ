@@ -26,12 +26,11 @@ The project includes:
 - Per-vertex normals with ambient and directional diffuse lighting
 - Perspective-correct texture coordinates and a clamped nearest-neighbor sampler
 - Wavefront OBJ loading for positions, texture coordinates, normals, and polygon faces
+- Keyboard camera movement through a small rendered 3D scene
 - SDL2 window presentation
 - Unit tests for math, geometry, OBJ loading, framebuffer, clipping, depth, interpolation, lighting, and textures
 
-The app still draws a placeholder gradient in `renderFrame()`; triangle
-rasterization is available as a framebuffer-space helper but is not yet wired
-into the frame loop.
+The app renders a small shaded triangle scene and updates the camera from keyboard input.
 
 ## Requirements
 
@@ -70,13 +69,16 @@ the corresponding options to CMake directly.
 SDL2 is required at configure time. If the program cannot open a window, it
 prints an error and exits.
 
+Use W/S to move forward and backward, A/D to strafe, and Q/E to move down and
+up. Movement speed is scaled by frame time; Escape closes the window.
+
 ## Project files
 
 - Build configuration: [CMakeLists.txt](CMakeLists.txt) defines the targets and
   dependencies; [CMakePresets.json](CMakePresets.json) defines the default
   Release preset.
 - Application: [src/main.cpp](src/main.cpp) handles command-line options,
-  renders the placeholder gradient, and runs the frame loop.
+  renders the camera-controlled scene, and runs the frame loop.
 - Core math: [src/core/math.h](src/core/math.h) contains vector and matrix
   types and model transforms; [src/render/camera.h](src/render/camera.h)
   provides camera view and projection matrices.

@@ -23,12 +23,13 @@ The project includes:
 - 32-bit RGBA framebuffer with a depth buffer for near-over-far triangle drawing
 - Screen-linear depth and perspective-correct interpolation for rasterized attributes
 - Optional back-face culling using the counter-clockwise front-face convention
+- Tile-based rasterization across worker threads
 - Per-vertex normals with ambient and directional diffuse lighting
 - Perspective-correct texture coordinates and a clamped nearest-neighbor sampler
 - Wavefront OBJ loading for positions, texture coordinates, normals, and polygon faces
 - Keyboard camera movement through a small rendered 3D scene
 - Resizable SDL2 window with the framebuffer and camera viewport kept in sync
-- Unit tests for math, geometry, OBJ loading, framebuffer, clipping, depth, interpolation, lighting, and textures
+- Unit tests for math, geometry, OBJ loading, framebuffer, clipping, depth, interpolation, lighting, textures, and tiled output
 
 The app renders a small shaded triangle scene and updates the camera from keyboard input.
 

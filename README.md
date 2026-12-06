@@ -11,7 +11,7 @@
 
 A C++20 software renderer that draws on the CPU and presents its framebuffer in an SDL2 window.
 
-It provides the scaffolding around the renderer itself:
+The project includes:
 
 - CMake build with warnings enabled
 - Vector and matrix math primitives (`Vec2`, `Vec3`, `Vec4`, `Mat4`)

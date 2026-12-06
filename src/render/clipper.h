@@ -12,6 +12,7 @@ using ClipTriangle = std::array<Vec4, 3>;
 struct ClipVertex {
   Vec4 position;
   Vec4 attributes{};
+  Vec3 normal{0.0f, 0.0f, 1.0f};
 };
 
 using ClipAttributeTriangle = std::array<ClipVertex, 3>;

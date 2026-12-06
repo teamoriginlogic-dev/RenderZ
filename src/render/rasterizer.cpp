@@ -31,13 +31,34 @@ bool isFinite(Vec4 value) noexcept {
          std::isfinite(value.w);
 }
 
-Color vertexColorShader(const RasterFragment& fragment, void*) noexcept {
+bool isFinite(Vec3 value) noexcept {
+  return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
+}
+
+Color colorFromAttributes(Vec4 attributes, float intensity) noexcept {
   const auto channel = [](float value) {
     const float clamped = std::clamp(value, 0.0f, 1.0f);
     return static_cast<std::uint8_t>(clamped * 255.0f + 0.5f);
   };
-  return rgba(channel(fragment.attributes.x), channel(fragment.attributes.y),
-              channel(fragment.attributes.z), channel(fragment.attributes.w));
+  return rgba(channel(attributes.x * intensity), channel(attributes.y * intensity),
+              channel(attributes.z * intensity), channel(attributes.w));
+}
+
+Color vertexColorShader(const RasterFragment& fragment, void*) noexcept {
+  return colorFromAttributes(fragment.attributes, 1.0f);
+}
+
+struct LightingContext {
+  Vec3 directionToLight;
+  float ambientIntensity;
+};
+
+Color directionalLightShader(const RasterFragment& fragment, void* userData) noexcept {
+  const auto& lighting = *static_cast<const LightingContext*>(userData);
+  const Vec3 normal = normalize(fragment.normal);
+  const float diffuse = std::max(0.0f, dot(normal, lighting.directionToLight));
+  const float intensity = lighting.ambientIntensity + (1.0f - lighting.ambientIntensity) * diffuse;
+  return colorFromAttributes(fragment.attributes, intensity);
 }
 
 void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, float depth,
@@ -53,7 +74,7 @@ void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, flo
     for (const RasterVertex& vertex : *interpolants) {
       if (!isFinite(vertex.position) || !std::isfinite(vertex.depth) ||
           !std::isfinite(vertex.reciprocalW) || vertex.reciprocalW <= 0.0f ||
-          !isFinite(vertex.attributes)) {
+          !isFinite(vertex.attributes) || !isFinite(vertex.normal)) {
         return;
       }
     }
@@ -137,7 +158,20 @@ void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, flo
                                   weightB * vertices[1].attributes.w * vertices[1].reciprocalW +
                                   weightC * vertices[2].attributes.w * vertices[2].reciprocalW) /
                                  reciprocalW)};
-          const RasterFragment fragment{x, y, fragmentDepth, attributes};
+          const Vec3 normal{
+              static_cast<float>((weightA * vertices[0].normal.x * vertices[0].reciprocalW +
+                                  weightB * vertices[1].normal.x * vertices[1].reciprocalW +
+                                  weightC * vertices[2].normal.x * vertices[2].reciprocalW) /
+                                 reciprocalW),
+              static_cast<float>((weightA * vertices[0].normal.y * vertices[0].reciprocalW +
+                                  weightB * vertices[1].normal.y * vertices[1].reciprocalW +
+                                  weightC * vertices[2].normal.y * vertices[2].reciprocalW) /
+                                 reciprocalW),
+              static_cast<float>((weightA * vertices[0].normal.z * vertices[0].reciprocalW +
+                                  weightB * vertices[1].normal.z * vertices[1].reciprocalW +
+                                  weightC * vertices[2].normal.z * vertices[2].reciprocalW) /
+                                 reciprocalW)};
+          const RasterFragment fragment{x, y, fragmentDepth, attributes, normal};
           framebuffer.setPixelDepth(x, y, fragmentDepth, shader(fragment, userData));
         } else if (useDepth) {
           framebuffer.setPixelDepth(x, y, depth, color);
@@ -174,6 +208,13 @@ void rasterizeTriangle(Framebuffer& framebuffer, const std::array<RasterVertex, 
 void rasterizeColoredTriangle(Framebuffer& framebuffer, const std::array<RasterVertex, 3>& triangle,
                               bool cullBackFaces) noexcept {
   rasterizeTriangle(framebuffer, triangle, vertexColorShader, nullptr, cullBackFaces);
+}
+
+void rasterizeLitTriangle(Framebuffer& framebuffer, const std::array<RasterVertex, 3>& triangle,
+                          Vec3 directionToLight, float ambientIntensity,
+                          bool cullBackFaces) noexcept {
+  LightingContext lighting{normalize(directionToLight), std::clamp(ambientIntensity, 0.0f, 1.0f)};
+  rasterizeTriangle(framebuffer, triangle, directionalLightShader, &lighting, cullBackFaces);
 }
 
 }  // namespace sr

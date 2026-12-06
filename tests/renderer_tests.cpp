@@ -150,6 +150,8 @@ void testGeometryTypes() {
         "triangle preserves vertex order", __FILE__, __LINE__);
   check(nearlyEqual(first.color, sr::Vec3(1.0f, 1.0f, 1.0f)),
         "position-only vertices default to white", __FILE__, __LINE__);
+  check(nearlyEqual(first.normal, sr::Vec3(0.0f, 0.0f, 1.0f)),
+        "position-only vertices default to a forward normal", __FILE__, __LINE__);
 
   const sr::Vec3 edge01 = triangle.vertices[1].position - triangle.vertices[0].position;
   const sr::Vec3 edge02 = triangle.vertices[2].position - triangle.vertices[0].position;
@@ -189,22 +191,29 @@ void testClipper() {
   check(leftClipped.size() == 2, "left-plane clipping triangulates the visible polygon", __FILE__,
         __LINE__);
   const sr::ClipAttributeTriangle attributedCrossing{{
-      {Vec4(-2.0f, 0.0f, 0.0f, 1.0f), Vec4(0.0f, 0.0f, 0.0f, 0.0f)},
-      {inside[1], Vec4(1.0f, 0.0f, 0.0f, 0.0f)},
-      {inside[2], Vec4(0.0f, 1.0f, 0.0f, 0.0f)},
+      {Vec4(-2.0f, 0.0f, 0.0f, 1.0f), Vec4(0.0f, 0.0f, 0.0f, 0.0f), sr::Vec3(0.0f, 0.0f, 1.0f)},
+      {inside[1], Vec4(1.0f, 0.0f, 0.0f, 0.0f), sr::Vec3(0.0f, 1.0f, 0.0f)},
+      {inside[2], Vec4(0.0f, 1.0f, 0.0f, 0.0f), sr::Vec3(1.0f, 0.0f, 0.0f)},
   }};
   const auto attributedClipped = sr::clipTriangle(attributedCrossing);
   bool foundInterpolatedAttribute = false;
+  bool foundInterpolatedNormal = false;
   for (const auto& output : attributedClipped) {
     for (const sr::ClipVertex vertex : output) {
       if (nearlyEqual(vertex.position.x, -vertex.position.w) &&
           (nearlyEqual(vertex.attributes.x, 0.4f) || nearlyEqual(vertex.attributes.y, 0.5f))) {
         foundInterpolatedAttribute = true;
       }
+      if (nearlyEqual(vertex.position.x, -vertex.position.w) &&
+          nearlyEqual(vertex.attributes.x, 0.4f) && nearlyEqual(vertex.normal.y, 0.4f)) {
+        foundInterpolatedNormal = true;
+      }
     }
   }
   check(foundInterpolatedAttribute,
         "clip intersections preserve linearly interpolated vertex attributes", __FILE__, __LINE__);
+  check(foundInterpolatedNormal, "clip intersections preserve interpolated normals", __FILE__,
+        __LINE__);
   checkCrossing(sr::ClipTriangle{{Vec4(2.0f, 0.0f, 0.0f, 1.0f), inside[1], inside[2]}},
                 "right-plane crossing keeps its visible portion");
   checkCrossing(sr::ClipTriangle{{Vec4(0.0f, -2.0f, 0.0f, 1.0f), inside[1], inside[2]}},
@@ -312,9 +321,9 @@ void testRasterizerDepthTesting() {
 
 void testRasterizerInterpolatesDepthAndAttributes() {
   const std::array<sr::RasterVertex, 3> triangle{{
-      {{0.0f, 0.0f}, 0.2f, 1.0f, {0.0f, 0.0f, 0.0f, 0.0f}},
-      {{4.0f, 0.0f}, 0.6f, 0.5f, {1.0f, 0.0f, 0.0f, 0.0f}},
-      {{0.0f, 4.0f}, 1.0f, 0.25f, {0.0f, 1.0f, 0.0f, 1.0f}},
+      {{0.0f, 0.0f}, 0.2f, 1.0f, {0.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}},
+      {{4.0f, 0.0f}, 0.6f, 0.5f, {1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
+      {{0.0f, 4.0f}, 1.0f, 0.25f, {0.0f, 1.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}},
   }};
 
   sr::Framebuffer framebuffer(4, 4);
@@ -332,6 +341,10 @@ void testRasterizerInterpolatesDepthAndAttributes() {
             nearlyEqual(capture.first.attributes.y, 0.03125f / 0.84375f) &&
             nearlyEqual(capture.first.attributes.w, 0.03125f / 0.84375f),
         "attributes use perspective-correct interpolation", __FILE__, __LINE__);
+  check(nearlyEqual(capture.first.normal.x, 0.03125f / 0.84375f) &&
+            nearlyEqual(capture.first.normal.y, 0.0625f / 0.84375f) &&
+            nearlyEqual(capture.first.normal.z, 0.75f / 0.84375f),
+        "surface normals use perspective-correct interpolation", __FILE__, __LINE__);
   check(framebuffer.data()[0] == sr::rgba(255, 255, 255),
         "shader output is written through depth testing", __FILE__, __LINE__);
 
@@ -397,6 +410,29 @@ void testRasterizerVertexColors() {
         "pixels outside the colored triangle remain unchanged", __FILE__, __LINE__);
 }
 
+void testRasterizerDirectionalLighting() {
+  const std::array<sr::RasterVertex, 3> facingLight{{
+      {{0.0f, 0.0f}, 0.2f, 1.0f, {1.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 1.0f}},
+      {{4.0f, 0.0f}, 0.2f, 1.0f, {1.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 1.0f}},
+      {{0.0f, 4.0f}, 0.2f, 1.0f, {1.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 1.0f}},
+  }};
+  sr::Framebuffer lit(4, 4);
+  lit.clear(sr::rgba(0, 0, 0));
+  sr::rasterizeLitTriangle(lit, facingLight, {0.0f, 0.0f, 1.0f}, 0.2f);
+  check(lit.data()[0] == sr::rgba(255, 0, 0),
+        "aligned normal receives full directional illumination", __FILE__, __LINE__);
+
+  auto facingAway = facingLight;
+  for (sr::RasterVertex& vertex : facingAway) {
+    vertex.normal = {0.0f, 0.0f, -1.0f};
+  }
+  sr::Framebuffer ambient(4, 4);
+  ambient.clear(sr::rgba(0, 0, 0));
+  sr::rasterizeLitTriangle(ambient, facingAway, {0.0f, 0.0f, 1.0f}, 0.2f);
+  check(ambient.data()[0] == sr::rgba(51, 0, 0), "opposed normal receives ambient light only",
+        __FILE__, __LINE__);
+}
+
 }  // namespace
 
 int main() {
@@ -412,6 +448,7 @@ int main() {
   testRasterizerInterpolatesDepthAndAttributes();
   testRasterizerBackFaceCulling();
   testRasterizerVertexColors();
+  testRasterizerDirectionalLighting();
 
   if (failures != 0) {
     std::fprintf(stderr, "%d check(s) failed\n", failures);

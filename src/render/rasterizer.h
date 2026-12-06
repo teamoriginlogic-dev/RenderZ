@@ -22,6 +22,8 @@ struct RasterVertex {
   float depth = 0.0f;
   float reciprocalW = 1.0f;
   Vec4 attributes{};
+  // View-space normal used for lighting.
+  Vec3 normal{0.0f, 0.0f, 1.0f};
 };
 
 struct RasterFragment {
@@ -29,6 +31,7 @@ struct RasterFragment {
   int y;
   float depth;
   Vec4 attributes;
+  Vec3 normal;
 };
 
 using FragmentShader = Color (*)(const RasterFragment& fragment, void* userData) noexcept;
@@ -42,5 +45,10 @@ void rasterizeTriangle(Framebuffer& framebuffer, const std::array<RasterVertex, 
 // Uses perspective-correctly interpolated attributes as linear RGBA in [0, 1].
 void rasterizeColoredTriangle(Framebuffer& framebuffer, const std::array<RasterVertex, 3>& triangle,
                               bool cullBackFaces = false) noexcept;
+
+// Applies Lambert diffuse lighting. directionToLight and vertex normals are in view space.
+void rasterizeLitTriangle(Framebuffer& framebuffer, const std::array<RasterVertex, 3>& triangle,
+                          Vec3 directionToLight, float ambientIntensity = 0.15f,
+                          bool cullBackFaces = false) noexcept;
 
 }  // namespace sr

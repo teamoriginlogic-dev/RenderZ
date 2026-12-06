@@ -15,6 +15,8 @@ struct Vertex {
   Vec3 position{};
   // Linear RGB, defaulting to white so existing position-only vertices remain visible.
   Vec3 color{1.0f, 1.0f, 1.0f};
+  // Model-space surface normal; transform it to view space before rasterization.
+  Vec3 normal{0.0f, 0.0f, 1.0f};
 };
 
 // The vertices are stored in their winding order. A front-facing triangle is

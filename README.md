@@ -23,8 +23,9 @@ The project includes:
 - 32-bit RGBA framebuffer with a depth buffer for near-over-far triangle drawing
 - Screen-linear depth and perspective-correct interpolation for rasterized attributes
 - Optional back-face culling using the counter-clockwise front-face convention
+- Per-vertex normals with ambient and directional diffuse lighting
 - SDL2 window presentation
-- Unit tests for math, geometry, framebuffer, clipping, depth, and color interpolation
+- Unit tests for math, geometry, framebuffer, clipping, depth, color interpolation, and lighting
 
 The app still draws a placeholder gradient in `renderFrame()`; triangle
 rasterization is available as a framebuffer-space helper but is not yet wired

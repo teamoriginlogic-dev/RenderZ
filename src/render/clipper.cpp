@@ -49,15 +49,29 @@ bool samePoint(Vec4 a, Vec4 b) noexcept {
 }
 
 bool isFinite(ClipVertex vertex) noexcept {
-  return isFinite(vertex.position) && isFinite(vertex.attributes);
+  return isFinite(vertex.position) && isFinite(vertex.attributes) &&
+         std::isfinite(vertex.normal.x) && std::isfinite(vertex.normal.y) &&
+         std::isfinite(vertex.normal.z);
+}
+
+Vec3 interpolate(Vec3 a, Vec3 b, float t) noexcept {
+  if (t <= 0.0f) {
+    return a;
+  }
+  if (t >= 1.0f) {
+    return b;
+  }
+  return lerp(a, b, t);
 }
 
 ClipVertex interpolate(ClipVertex a, ClipVertex b, float t) noexcept {
-  return {interpolate(a.position, b.position, t), interpolate(a.attributes, b.attributes, t)};
+  return {interpolate(a.position, b.position, t), interpolate(a.attributes, b.attributes, t),
+          interpolate(a.normal, b.normal, t)};
 }
 
 bool samePoint(ClipVertex a, ClipVertex b) noexcept {
-  return samePoint(a.position, b.position) && samePoint(a.attributes, b.attributes);
+  return samePoint(a.position, b.position) && samePoint(a.attributes, b.attributes) &&
+         a.normal.x == b.normal.x && a.normal.y == b.normal.y && a.normal.z == b.normal.z;
 }
 
 void appendDistinct(Polygon& polygon, ClipVertex point) {

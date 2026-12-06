@@ -15,6 +15,7 @@ The project includes:
 
 - CMake build with warnings enabled
 - Vector and matrix math primitives (`Vec2`, `Vec3`, `Vec4`, `Mat4`)
+- Model, view, and perspective projection transforms with a right-handed `Camera`
 - Vertex and triangle geometry types with right-handed, counter-clockwise
   front-face conventions
 - Framebuffer-space triangle rasterization with consistent shared-edge coverage
@@ -71,7 +72,8 @@ prints an error and exits.
 - Application: [src/main.cpp](src/main.cpp) handles command-line options,
   renders the placeholder gradient, and runs the frame loop.
 - Core math: [src/core/math.h](src/core/math.h) contains vector and matrix
-  types and transforms.
+  types and model transforms; [src/render/camera.h](src/render/camera.h)
+  provides camera view and projection matrices.
 - Platform: [src/platform/window.h](src/platform/window.h) and
   [src/platform/window.cpp](src/platform/window.cpp) wrap SDL2 window creation,
   events, and framebuffer presentation.

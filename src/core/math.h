@@ -122,6 +122,45 @@ inline Mat4 scaling(Vec3 s) noexcept {
   return result;
 }
 
+inline Mat4 rotationX(float angleRadians) noexcept {
+  const float cosine = std::cos(angleRadians);
+  const float sine = std::sin(angleRadians);
+  Mat4 result = Mat4::identity();
+  result.m[1][1] = cosine;
+  result.m[1][2] = -sine;
+  result.m[2][1] = sine;
+  result.m[2][2] = cosine;
+  return result;
+}
+
+inline Mat4 rotationY(float angleRadians) noexcept {
+  const float cosine = std::cos(angleRadians);
+  const float sine = std::sin(angleRadians);
+  Mat4 result = Mat4::identity();
+  result.m[0][0] = cosine;
+  result.m[0][2] = sine;
+  result.m[2][0] = -sine;
+  result.m[2][2] = cosine;
+  return result;
+}
+
+inline Mat4 rotationZ(float angleRadians) noexcept {
+  const float cosine = std::cos(angleRadians);
+  const float sine = std::sin(angleRadians);
+  Mat4 result = Mat4::identity();
+  result.m[0][0] = cosine;
+  result.m[0][1] = -sine;
+  result.m[1][0] = sine;
+  result.m[1][1] = cosine;
+  return result;
+}
+
+// Applies scale, then X/Y/Z rotation, then translation to column vectors.
+inline Mat4 modelMatrix(Vec3 position, Vec3 rotationRadians, Vec3 scaleFactors) noexcept {
+  return translation(position) * rotationZ(rotationRadians.z) * rotationY(rotationRadians.y) *
+         rotationX(rotationRadians.x) * scaling(scaleFactors);
+}
+
 inline Mat4 lookAt(Vec3 eye, Vec3 target, Vec3 up) noexcept {
   const Vec3 forward = normalize(target - eye);
   const Vec3 right = normalize(cross(forward, up));

@@ -38,9 +38,10 @@ From the repository root, configure, build, test, and launch the app with:
 
 ```sh
 cmake --preset default
-cmake --build --preset default --parallel
+cmake --build --preset default --parallel 2
 ctest --preset default
 ./build/software-renderer
+./build/software-renderer --help
 ```
 
 The `default` preset configures a Release build in `build/`. CMake incrementally

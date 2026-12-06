@@ -16,12 +16,13 @@ The project includes:
 - CMake build with warnings enabled
 - Vector and matrix math primitives (`Vec2`, `Vec3`, `Vec4`, `Mat4`)
 - Model, view, and perspective projection transforms with a right-handed `Camera`
+- Homogeneous clip-space clipping against all six camera view-volume planes
 - Vertex and triangle geometry types with right-handed, counter-clockwise
   front-face conventions
 - Framebuffer-space triangle rasterization with consistent shared-edge coverage
 - 32-bit RGBA framebuffer with a depth buffer for near-over-far triangle drawing
 - SDL2 window presentation
-- Unit tests for math, geometry, framebuffer, and triangle rasterization
+- Unit tests for math, geometry, framebuffer, view-volume clipping, and triangle rasterization
 
 The app still draws a placeholder gradient in `renderFrame()`; triangle
 rasterization is available as a framebuffer-space helper but is not yet wired
@@ -82,9 +83,10 @@ prints an error and exits.
   and depth buffers; [src/render/geometry.h](src/render/geometry.h) defines
   vertices and triangles. [src/render/rasterizer.h](src/render/rasterizer.h) and
   [src/render/rasterizer.cpp](src/render/rasterizer.cpp) rasterize
-  framebuffer-space triangles.
+  framebuffer-space triangles; [src/render/clipper.h](src/render/clipper.h)
+  clips homogeneous clip-space triangles to the camera view volume.
 - Tests: [tests/renderer_tests.cpp](tests/renderer_tests.cpp) covers math,
-  framebuffer, geometry, and rasterizer behavior.
+  framebuffer, geometry, clipper, and rasterizer behavior.
 - Project guidance: [CONTRIBUTION.md](CONTRIBUTION.md) describes the
   contribution workflow, [AGENTS.md](AGENTS.md) has the repository instructions,
   and [ROADMAP.md](ROADMAP.md) tracks planned renderer work.

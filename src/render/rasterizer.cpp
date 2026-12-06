@@ -33,7 +33,7 @@ bool isFinite(Vec4 value) noexcept {
 
 void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, float depth,
                            Color color, bool useDepth, std::array<RasterVertex, 3>* interpolants,
-                           FragmentShader shader, void* userData) noexcept {
+                           FragmentShader shader, void* userData, bool cullBackFaces) noexcept {
   if (!isFinite(a) || !isFinite(b) || !isFinite(c) || (useDepth && !std::isfinite(depth))) {
     return;
   }
@@ -52,6 +52,10 @@ void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, flo
 
   double area = edge(a, b, c.x, c.y);
   if (area == 0.0) {
+    return;
+  }
+  // Framebuffer Y grows downward, so CCW front faces have negative signed area.
+  if (cullBackFaces && area > 0.0) {
     return;
   }
   if (area < 0.0) {
@@ -138,20 +142,24 @@ void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, flo
 
 }  // namespace
 
-void rasterizeTriangle(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, Color color) noexcept {
-  rasterizeTriangleImpl(framebuffer, a, b, c, 0.0f, color, false, nullptr, nullptr, nullptr);
+void rasterizeTriangle(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, Color color,
+                       bool cullBackFaces) noexcept {
+  rasterizeTriangleImpl(framebuffer, a, b, c, 0.0f, color, false, nullptr, nullptr, nullptr,
+                        cullBackFaces);
 }
 
-void rasterizeTriangle(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, float depth,
-                       Color color) noexcept {
-  rasterizeTriangleImpl(framebuffer, a, b, c, depth, color, true, nullptr, nullptr, nullptr);
+void rasterizeTriangle(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, float depth, Color color,
+                       bool cullBackFaces) noexcept {
+  rasterizeTriangleImpl(framebuffer, a, b, c, depth, color, true, nullptr, nullptr, nullptr,
+                        cullBackFaces);
 }
 
 void rasterizeTriangle(Framebuffer& framebuffer, const std::array<RasterVertex, 3>& triangle,
-                       FragmentShader shader, void* userData) noexcept {
+                       FragmentShader shader, void* userData, bool cullBackFaces) noexcept {
   std::array<RasterVertex, 3> reordered = triangle;
   rasterizeTriangleImpl(framebuffer, reordered[0].position, reordered[1].position,
-                        reordered[2].position, 0.0f, 0, true, &reordered, shader, userData);
+                        reordered[2].position, 0.0f, 0, true, &reordered, shader, userData,
+                        cullBackFaces);
 }
 
 }  // namespace sr

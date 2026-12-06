@@ -354,6 +354,30 @@ void testRasterizerInterpolatesDepthAndAttributes() {
         "invalid reciprocal clip W discards the triangle", __FILE__, __LINE__);
 }
 
+void testRasterizerBackFaceCulling() {
+  const sr::Vec2 bottomLeft(0.0f, 4.0f);
+  const sr::Vec2 bottomRight(4.0f, 4.0f);
+  const sr::Vec2 top(2.0f, 0.0f);
+  const sr::Color background = sr::rgba(0, 0, 0);
+  const sr::Color frontColor = sr::rgba(0, 255, 0);
+  const sr::Color backColor = sr::rgba(255, 0, 0);
+
+  sr::Framebuffer framebuffer(4, 4);
+  framebuffer.clear(background);
+  sr::rasterizeTriangle(framebuffer, bottomLeft, bottomRight, top, frontColor, true);
+  sr::rasterizeTriangle(framebuffer, bottomLeft, top, bottomRight, backColor, true);
+  check(framebuffer.data()[1 * 4 + 1] == frontColor,
+        "CCW front face draws and reversed back face is culled", __FILE__, __LINE__);
+
+  sr::Framebuffer backOnly(4, 4);
+  backOnly.clear(background);
+  sr::rasterizeTriangle(backOnly, bottomLeft, top, bottomRight, backColor, true);
+  for (int i = 0; i < 16; ++i) {
+    check(backOnly.data()[i] == background, "back-facing triangle draws no pixels", __FILE__,
+          __LINE__);
+  }
+}
+
 }  // namespace
 
 int main() {
@@ -367,6 +391,7 @@ int main() {
   testRasterizerDegenerateTriangle();
   testRasterizerDepthTesting();
   testRasterizerInterpolatesDepthAndAttributes();
+  testRasterizerBackFaceCulling();
 
   if (failures != 0) {
     std::fprintf(stderr, "%d check(s) failed\n", failures);

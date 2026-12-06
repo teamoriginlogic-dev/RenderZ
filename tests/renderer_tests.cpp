@@ -4,6 +4,7 @@
 
 #include "core/math.h"
 #include "render/camera.h"
+#include "render/clipper.h"
 #include "render/framebuffer.h"
 #include "render/geometry.h"
 #include "render/rasterizer.h"
@@ -136,6 +137,59 @@ void testGeometryTypes() {
         "counter-clockwise vertices produce a front-facing normal", __FILE__, __LINE__);
 }
 
+bool insideClipVolume(sr::Vec4 point) {
+  return point.w >= 0.0f && point.x >= -point.w - 1e-5f && point.x <= point.w + 1e-5f &&
+         point.y >= -point.w - 1e-5f && point.y <= point.w + 1e-5f && point.z >= -point.w - 1e-5f &&
+         point.z <= point.w + 1e-5f;
+}
+
+void testClipper() {
+  using sr::Vec4;
+
+  const sr::ClipTriangle inside{{Vec4(-0.5f, -0.5f, 0.0f, 1.0f), Vec4(0.5f, -0.5f, 0.0f, 1.0f),
+                                 Vec4(0.0f, 0.5f, 0.0f, 1.0f)}};
+  const auto unchanged = sr::clipTriangle(inside);
+  check(unchanged.size() == 1 && unchanged[0][0].x == inside[0].x &&
+            unchanged[0][1].y == inside[1].y && unchanged[0][2].y == inside[2].y,
+        "triangle inside clip volume is preserved", __FILE__, __LINE__);
+
+  const auto checkCrossing = [&](const sr::ClipTriangle& triangle, const char* label) {
+    const auto clipped = sr::clipTriangle(triangle);
+    check(!clipped.empty(), label, __FILE__, __LINE__);
+    for (const auto& output : clipped) {
+      for (const Vec4 vertex : output) {
+        check(insideClipVolume(vertex), "clipped vertices are in the clip volume", __FILE__,
+              __LINE__);
+      }
+    }
+  };
+
+  const sr::ClipTriangle crossesLeft{{Vec4(-2.0f, 0.0f, 0.0f, 1.0f), inside[1], inside[2]}};
+  const auto leftClipped = sr::clipTriangle(crossesLeft);
+  check(leftClipped.size() == 2, "left-plane clipping triangulates the visible polygon", __FILE__,
+        __LINE__);
+  checkCrossing(sr::ClipTriangle{{Vec4(2.0f, 0.0f, 0.0f, 1.0f), inside[1], inside[2]}},
+                "right-plane crossing keeps its visible portion");
+  checkCrossing(sr::ClipTriangle{{Vec4(0.0f, -2.0f, 0.0f, 1.0f), inside[1], inside[2]}},
+                "bottom-plane crossing keeps its visible portion");
+  checkCrossing(sr::ClipTriangle{{Vec4(0.0f, 2.0f, 0.0f, 1.0f), inside[1], inside[2]}},
+                "top-plane crossing keeps its visible portion");
+  const sr::ClipTriangle crossesNear{{Vec4(0.0f, 0.0f, -2.0f, 1.0f), inside[1], inside[2]}};
+  checkCrossing(crossesNear, "near-plane crossing keeps its visible portion");
+  checkCrossing(sr::ClipTriangle{{Vec4(0.0f, 0.0f, 2.0f, 1.0f), inside[1], inside[2]}},
+                "far-plane crossing keeps its visible portion");
+
+  const sr::ClipTriangle outside{
+      {Vec4(2.0f, -0.2f, 0.0f, 1.0f), Vec4(2.0f, 0.2f, 0.0f, 1.0f), Vec4(2.0f, 0.0f, 0.5f, 1.0f)}};
+  check(sr::clipTriangle(outside).empty(), "triangle outside clip volume is discarded", __FILE__,
+        __LINE__);
+
+  const sr::ClipTriangle nonFinite{
+      {Vec4(std::numeric_limits<float>::quiet_NaN(), 0.0f, 0.0f, 1.0f), inside[1], inside[2]}};
+  check(sr::clipTriangle(nonFinite).empty(), "non-finite triangle is discarded", __FILE__,
+        __LINE__);
+}
+
 void testRasterizerSharedEdgeCoverage() {
   sr::Framebuffer framebuffer(4, 4);
   const sr::Color background = sr::rgba(0, 0, 0);
@@ -226,6 +280,7 @@ int main() {
   testMatrixMath();
   testFramebuffer();
   testGeometryTypes();
+  testClipper();
   testRasterizerSharedEdgeCoverage();
   testRasterizerWindingAndClipping();
   testRasterizerDegenerateTriangle();

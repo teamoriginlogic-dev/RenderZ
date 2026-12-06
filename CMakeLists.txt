@@ -16,6 +16,7 @@ endfunction()
 
 add_library(renderer_core STATIC
   src/platform/window.cpp
+  src/render/clipper.cpp
   src/render/framebuffer.cpp
   src/render/rasterizer.cpp
 )

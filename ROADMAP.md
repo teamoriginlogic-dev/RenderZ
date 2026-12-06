@@ -6,7 +6,7 @@ This file lists every planned task for the renderer, in order. A `✓` right aft
 2. ✓ Add a triangle rasterizer under `src/render/` with consistent edge coverage.
 3. ✓ Add a depth buffer and depth testing so nearer triangles hide farther ones.
 4. ✓ Add model, view, and projection transforms with a `Camera` type.
-5. Clip triangles against the camera view before rasterizing them.
+5. ✓ Clip triangles against the camera view before rasterizing them.
 6. Interpolate depth and vertex attributes correctly across rasterized triangles.
 7. Add back-face culling to skip triangles facing away from the camera.
 8. Add per-vertex colors and interpolate them across triangle surfaces.

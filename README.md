@@ -22,6 +22,7 @@ The project includes:
 - Framebuffer-space triangle rasterization with consistent shared-edge coverage
 - 32-bit RGBA framebuffer with a depth buffer for near-over-far triangle drawing
 - Screen-linear depth and perspective-correct interpolation for rasterized attributes
+- Optional back-face culling using the counter-clockwise front-face convention
 - SDL2 window presentation
 - Unit tests for math, geometry, framebuffer, view-volume clipping, and triangle rasterization
 

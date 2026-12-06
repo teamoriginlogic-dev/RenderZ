@@ -39,4 +39,8 @@ void rasterizeTriangle(Framebuffer& framebuffer, const std::array<RasterVertex, 
                        FragmentShader shader, void* userData = nullptr,
                        bool cullBackFaces = false) noexcept;
 
+// Uses perspective-correctly interpolated attributes as linear RGBA in [0, 1].
+void rasterizeColoredTriangle(Framebuffer& framebuffer, const std::array<RasterVertex, 3>& triangle,
+                              bool cullBackFaces = false) noexcept;
+
 }  // namespace sr

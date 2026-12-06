@@ -148,6 +148,8 @@ void testGeometryTypes() {
             nearlyEqual(triangle.vertices[1].position, second.position) &&
             nearlyEqual(triangle.vertices[2].position, third.position),
         "triangle preserves vertex order", __FILE__, __LINE__);
+  check(nearlyEqual(first.color, sr::Vec3(1.0f, 1.0f, 1.0f)),
+        "position-only vertices default to white", __FILE__, __LINE__);
 
   const sr::Vec3 edge01 = triangle.vertices[1].position - triangle.vertices[0].position;
   const sr::Vec3 edge02 = triangle.vertices[2].position - triangle.vertices[0].position;
@@ -378,6 +380,23 @@ void testRasterizerBackFaceCulling() {
   }
 }
 
+void testRasterizerVertexColors() {
+  const std::array<sr::RasterVertex, 3> triangle{{
+      {{0.0f, 0.0f}, 0.2f, 1.0f, {1.0f, 0.0f, 0.0f, 1.0f}},
+      {{4.0f, 0.0f}, 0.2f, 1.0f, {0.0f, 1.0f, 0.0f, 1.0f}},
+      {{0.0f, 4.0f}, 0.2f, 1.0f, {0.0f, 0.0f, 1.0f, 1.0f}},
+  }};
+  sr::Framebuffer framebuffer(4, 4);
+  const sr::Color background = sr::rgba(0, 0, 0);
+  framebuffer.clear(background);
+
+  sr::rasterizeColoredTriangle(framebuffer, triangle);
+  check(framebuffer.data()[0] == sr::rgba(191, 32, 32),
+        "per-vertex colors are interpolated and written to covered pixels", __FILE__, __LINE__);
+  check(framebuffer.data()[3 * 4 + 3] == background,
+        "pixels outside the colored triangle remain unchanged", __FILE__, __LINE__);
+}
+
 }  // namespace
 
 int main() {
@@ -392,6 +411,7 @@ int main() {
   testRasterizerDepthTesting();
   testRasterizerInterpolatesDepthAndAttributes();
   testRasterizerBackFaceCulling();
+  testRasterizerVertexColors();
 
   if (failures != 0) {
     std::fprintf(stderr, "%d check(s) failed\n", failures);

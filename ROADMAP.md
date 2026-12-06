@@ -9,7 +9,7 @@ This file lists every planned task for the renderer, in order. A `✓` right aft
 5. ✓ Clip triangles against the camera view before rasterizing them.
 6. ✓ Interpolate depth and vertex attributes correctly across rasterized triangles.
 7. ✓ Add back-face culling to skip triangles facing away from the camera.
-8. Add per-vertex colors and interpolate them across triangle surfaces.
+8. ✓ Add per-vertex colors and interpolate them across triangle surfaces.
 9. Add surface normals and basic directional lighting.
 10. Add texture coordinates and a simple texture sampler.
 11. Load a basic mesh format such as Wavefront OBJ.

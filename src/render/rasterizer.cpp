@@ -31,6 +31,15 @@ bool isFinite(Vec4 value) noexcept {
          std::isfinite(value.w);
 }
 
+Color vertexColorShader(const RasterFragment& fragment, void*) noexcept {
+  const auto channel = [](float value) {
+    const float clamped = std::clamp(value, 0.0f, 1.0f);
+    return static_cast<std::uint8_t>(clamped * 255.0f + 0.5f);
+  };
+  return rgba(channel(fragment.attributes.x), channel(fragment.attributes.y),
+              channel(fragment.attributes.z), channel(fragment.attributes.w));
+}
+
 void rasterizeTriangleImpl(Framebuffer& framebuffer, Vec2 a, Vec2 b, Vec2 c, float depth,
                            Color color, bool useDepth, std::array<RasterVertex, 3>* interpolants,
                            FragmentShader shader, void* userData, bool cullBackFaces) noexcept {
@@ -160,6 +169,11 @@ void rasterizeTriangle(Framebuffer& framebuffer, const std::array<RasterVertex, 
   rasterizeTriangleImpl(framebuffer, reordered[0].position, reordered[1].position,
                         reordered[2].position, 0.0f, 0, true, &reordered, shader, userData,
                         cullBackFaces);
+}
+
+void rasterizeColoredTriangle(Framebuffer& framebuffer, const std::array<RasterVertex, 3>& triangle,
+                              bool cullBackFaces) noexcept {
+  rasterizeTriangle(framebuffer, triangle, vertexColorShader, nullptr, cullBackFaces);
 }
 
 }  // namespace sr

@@ -42,6 +42,10 @@ add_executable(software-renderer src/main.cpp)
 target_link_libraries(software-renderer PRIVATE renderer_core)
 sr_set_warnings(software-renderer)
 
+add_executable(renderer_benchmarks benchmarks/renderer_benchmarks.cpp)
+target_link_libraries(renderer_benchmarks PRIVATE renderer_core)
+sr_set_warnings(renderer_benchmarks)
+
 include(CTest)
 
 if(BUILD_TESTING)

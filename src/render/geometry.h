@@ -1,6 +1,8 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
+#include <optional>
 
 #include "core/math.h"
 
@@ -26,6 +28,8 @@ struct Vertex {
 // cross(v1 - v0, v2 - v0) points out of that front face.
 struct Triangle {
   std::array<Vertex, 3> vertices{};
+  // Index into the owning mesh's material table when loaded from a material-aware format.
+  std::optional<std::size_t> materialIndex;
 };
 
 }  // namespace sr

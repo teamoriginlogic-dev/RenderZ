@@ -19,6 +19,6 @@ This file lists every planned task for the renderer, in order. A `✓` right aft
 15. ✓ Split rasterization into tiles and process tiles across worker threads.
 16. ✓ Add benchmarks to measure rendering performance before optimizing further.
 17. ✓ Add an OBJ viewer that requires `--model <path>` and renders the mesh in its authored coordinates with the existing camera controls.
-18. Load OBJ vertex colors and MTL diffuse colors (`Kd`), preserving material assignments on triangles.
+18. ✓ Load OBJ vertex colors and MTL diffuse colors (`Kd`), preserving material assignments on triangles.
 19. Load PNG and JPEG textures through SDL_image and apply MTL diffuse maps (`map_Kd`) using OBJ texture coordinates.
 20. Add selectable CPU ray tracing for loaded meshes with BVH triangle intersection, diffuse shading, and hard shadows; reuse loaded colors, materials, and textures.

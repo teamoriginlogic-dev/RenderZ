@@ -29,6 +29,7 @@ The project includes:
 - Perspective-correct texture coordinates and a clamped nearest-neighbor sampler
 - Wavefront OBJ loading for positions, texture coordinates, normals, and polygon faces
 - OBJ vertex colors, MTL diffuse colors, and per-triangle material assignments
+- PNG and JPEG diffuse textures loaded through SDL2_image and sampled with OBJ texture coordinates
 - Keyboard camera movement through a small rendered 3D scene
 - Resizable SDL2 window with the framebuffer and camera viewport kept in sync
 - Unit tests for math, geometry, OBJ loading, framebuffer, clipping, depth, interpolation, lighting, textures, and tiled output
@@ -39,7 +40,7 @@ The app loads and renders a Wavefront OBJ mesh in its authored coordinates, and 
 
 - CMake 3.21 or newer
 - A C++20 compiler
-- SDL2
+- SDL2 and SDL2_image
 
 ## Contribution
 
@@ -108,7 +109,8 @@ dimensions and camera aspect ratio.
 - Mesh loading: [src/render/mesh.h](src/render/mesh.h) and
   [src/render/mesh.cpp](src/render/mesh.cpp) load and triangulate Wavefront OBJ
   meshes, including optional vertex colors and MTL diffuse colors referenced by
-  `mtllib`; the viewer combines vertex and material colors while rendering.
+  `mtllib`, diffuse maps referenced by `map_Kd`, and per-face material assignments;
+  the viewer combines vertex and material colors and samples diffuse textures.
 - Tests: [tests/renderer_tests.cpp](tests/renderer_tests.cpp) covers math,
   framebuffer, geometry, clipper, and rasterizer behavior.
 - Project guidance: [CONTRIBUTION.md](CONTRIBUTION.md) describes the

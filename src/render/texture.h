@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <vector>
 
 #include "core/math.h"
@@ -10,6 +11,7 @@ namespace sr {
 class Texture {
  public:
   Texture(int width, int height, std::vector<Color> pixels);
+  static Texture load(const std::filesystem::path& path);
 
   int width() const noexcept { return width_; }
   int height() const noexcept { return height_; }

@@ -27,6 +27,7 @@ target_compile_features(renderer_core PUBLIC cxx_std_20)
 sr_set_warnings(renderer_core)
 
 find_package(SDL2 CONFIG QUIET)
+find_package(SDL2_image CONFIG QUIET)
 find_package(Threads REQUIRED)
 target_link_libraries(renderer_core PUBLIC Threads::Threads)
 
@@ -36,6 +37,15 @@ else()
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
   target_link_libraries(renderer_core PUBLIC PkgConfig::SDL2)
+endif()
+
+if(TARGET SDL2_image::SDL2_image)
+  target_link_libraries(renderer_core PUBLIC SDL2_image::SDL2_image)
+elseif(TARGET SDL2_image)
+  target_link_libraries(renderer_core PUBLIC SDL2_image)
+else()
+  pkg_check_modules(SDL2_IMAGE REQUIRED IMPORTED_TARGET SDL2_image)
+  target_link_libraries(renderer_core PUBLIC PkgConfig::SDL2_IMAGE)
 endif()
 
 add_executable(software-renderer src/main.cpp)

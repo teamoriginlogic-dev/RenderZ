@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
+#include <memory>
 #include <string_view>
 #include <vector>
 
@@ -15,6 +16,7 @@
 #include "render/geometry.h"
 #include "render/mesh.h"
 #include "render/rasterizer.h"
+#include "render/texture.h"
 
 namespace {
 
@@ -99,7 +101,24 @@ bool parseArgs(int argc, char** argv, Options& options) {
   return true;
 }
 
-void renderFrame(sr::Framebuffer& framebuffer, const sr::Camera& camera, const sr::Mesh& mesh) {
+sr::Color shadeTexturedLight(const sr::RasterFragment& fragment, void* userData) noexcept {
+  const auto& texture = *static_cast<const sr::Texture*>(userData);
+  const sr::Color texel = texture.sampleNearest(fragment.texCoord);
+  const sr::Vec3 base(fragment.attributes.x * static_cast<float>((texel >> 16) & 0xff) / 255.0f,
+                      fragment.attributes.y * static_cast<float>((texel >> 8) & 0xff) / 255.0f,
+                      fragment.attributes.z * static_cast<float>(texel & 0xff) / 255.0f);
+  const sr::Vec3 lightDirection = sr::normalize(sr::Vec3(-0.4f, 0.7f, 1.0f));
+  const float intensity =
+      0.18f + 0.82f * std::max(0.0f, sr::dot(sr::normalize(fragment.normal), lightDirection));
+  const auto channel = [intensity](float value) {
+    return static_cast<std::uint8_t>(std::clamp(std::lround(value * intensity * 255.0f), 0L, 255L));
+  };
+  return sr::rgba(channel(base.x), channel(base.y), channel(base.z),
+                  static_cast<std::uint8_t>((texel >> 24) & 0xff));
+}
+
+void renderFrame(sr::Framebuffer& framebuffer, const sr::Camera& camera, const sr::Mesh& mesh,
+                 const std::vector<std::unique_ptr<sr::Texture>>& textures) {
   const sr::Color background = sr::rgba(18, 22, 32);
   framebuffer.clear(background);
   const sr::Mat4 view = camera.viewMatrix();
@@ -141,7 +160,15 @@ void renderFrame(sr::Framebuffer& framebuffer, const sr::Camera& camera, const s
                              vertex.attributes,  vertex.normal, vertex.texCoord};
       }
       if (valid) {
-        commands.push_back({rasterTriangle, sr::shadeDirectionalLight, &light, true});
+        const sr::Texture* texture = nullptr;
+        if (triangle.materialIndex.has_value() && *triangle.materialIndex < textures.size()) {
+          texture = textures[*triangle.materialIndex].get();
+        }
+        void* shaderData = texture ? static_cast<void*>(const_cast<sr::Texture*>(texture))
+                                   : static_cast<void*>(&light);
+        commands.push_back({rasterTriangle,
+                            texture ? shadeTexturedLight : sr::shadeDirectionalLight, shaderData,
+                            true});
       }
     }
   }
@@ -165,6 +192,19 @@ int main(int argc, char** argv) {
   sr::Mesh mesh;
   try {
     mesh = sr::loadObj(options.modelPath);
+  } catch (const std::exception& error) {
+    std::fprintf(stderr, "error: %s\n", error.what());
+    return 1;
+  }
+
+  std::vector<std::unique_ptr<sr::Texture>> textures(mesh.materials.size());
+  try {
+    for (std::size_t i = 0; i < mesh.materials.size(); ++i) {
+      if (!mesh.materials[i].diffuseMap.empty()) {
+        textures[i] =
+            std::make_unique<sr::Texture>(sr::Texture::load(mesh.materials[i].diffuseMap));
+      }
+    }
   } catch (const std::exception& error) {
     std::fprintf(stderr, "error: %s\n", error.what());
     return 1;
@@ -207,7 +247,7 @@ int main(int argc, char** argv) {
     }
     camera.moveLocal(movement * (2.5f * deltaSeconds));
 
-    renderFrame(framebuffer, camera, mesh);
+    renderFrame(framebuffer, camera, mesh, textures);
     window.present(framebuffer);
     ++frame;
 

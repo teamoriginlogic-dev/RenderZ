@@ -103,7 +103,7 @@ std::size_t getOrCreateMaterial(const std::string& name, Mesh& mesh,
     return found->second;
   }
   const std::size_t index = mesh.materials.size();
-  mesh.materials.push_back({name, {1.0f, 1.0f, 1.0f}});
+  mesh.materials.push_back({name, {1.0f, 1.0f, 1.0f}, {}});
   materialIndices.emplace(name, index);
   return index;
 }
@@ -161,6 +161,19 @@ void loadMtl(const std::filesystem::path& path, Mesh& mesh,
                                  ": Kd requires three finite components after newmtl");
       }
       mesh.materials[*currentMaterial].diffuseColor = diffuseColor;
+    } else if (command == "map_Kd") {
+      if (!currentMaterial.has_value()) {
+        throw std::runtime_error("MTL line " + std::to_string(lineNumber) +
+                                 ": map_Kd requires a preceding newmtl");
+      }
+      lineStream >> std::ws;
+      std::string mapName;
+      std::getline(lineStream, mapName);
+      if (mapName.empty()) {
+        throw std::runtime_error("MTL line " + std::to_string(lineNumber) +
+                                 ": map_Kd requires a filename");
+      }
+      mesh.materials[*currentMaterial].diffuseMap = path.parent_path() / mapName;
     }
   }
 

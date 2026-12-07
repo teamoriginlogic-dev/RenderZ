@@ -28,6 +28,7 @@ The project includes:
 - Per-vertex normals with ambient and directional diffuse lighting
 - Perspective-correct texture coordinates and a clamped nearest-neighbor sampler
 - Wavefront OBJ loading for positions, texture coordinates, normals, and polygon faces
+- OBJ vertex colors, MTL diffuse colors, and per-triangle material assignments
 - Keyboard camera movement through a small rendered 3D scene
 - Resizable SDL2 window with the framebuffer and camera viewport kept in sync
 - Unit tests for math, geometry, OBJ loading, framebuffer, clipping, depth, interpolation, lighting, textures, and tiled output
@@ -106,7 +107,8 @@ dimensions and camera aspect ratio.
   clips homogeneous clip-space triangles to the camera view volume.
 - Mesh loading: [src/render/mesh.h](src/render/mesh.h) and
   [src/render/mesh.cpp](src/render/mesh.cpp) load and triangulate Wavefront OBJ
-  meshes.
+  meshes, including optional vertex colors and MTL diffuse colors referenced by
+  `mtllib`; the viewer combines vertex and material colors while rendering.
 - Tests: [tests/renderer_tests.cpp](tests/renderer_tests.cpp) covers math,
   framebuffer, geometry, clipper, and rasterizer behavior.
 - Project guidance: [CONTRIBUTION.md](CONTRIBUTION.md) describes the

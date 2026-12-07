@@ -108,12 +108,18 @@ void renderFrame(sr::Framebuffer& framebuffer, const sr::Camera& camera, const s
   std::vector<sr::RasterCommand> commands;
 
   for (const sr::Triangle& triangle : mesh.triangles) {
+    sr::Vec3 diffuseColor(1.0f, 1.0f, 1.0f);
+    if (triangle.materialIndex.has_value() && *triangle.materialIndex < mesh.materials.size()) {
+      diffuseColor = mesh.materials[*triangle.materialIndex].diffuseColor;
+    }
     sr::ClipAttributeTriangle clipVertices{};
     for (std::size_t i = 0; i < triangle.vertices.size(); ++i) {
       const sr::Vertex& vertex = triangle.vertices[i];
       const sr::Vec4 clipPosition = viewProjection * sr::Vec4(vertex.position, 1.0f);
       const sr::Vec3 viewNormal = sr::normalize((view * sr::Vec4(vertex.normal, 0.0f)).xyz());
-      clipVertices[i] = {clipPosition, sr::Vec4(vertex.color, 1.0f), viewNormal, vertex.texCoord};
+      const sr::Vec3 color(vertex.color.x * diffuseColor.x, vertex.color.y * diffuseColor.y,
+                           vertex.color.z * diffuseColor.z);
+      clipVertices[i] = {clipPosition, sr::Vec4(color, 1.0f), viewNormal, vertex.texCoord};
     }
 
     for (const sr::ClipAttributeTriangle& clipped : sr::clipTriangle(clipVertices)) {

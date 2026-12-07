@@ -12,6 +12,7 @@ namespace sr {
 struct MeshMaterial {
   std::string name;
   Vec3 diffuseColor{1.0f, 1.0f, 1.0f};
+  std::filesystem::path diffuseMap;
 };
 
 struct Mesh {

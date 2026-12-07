@@ -1,12 +1,48 @@
 #include "render/texture.h"
 
+#include <SDL2/SDL.h>
+#include <SDL2/SDL_image.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <cstring>
 #include <stdexcept>
 #include <utility>
 
 namespace sr {
+
+Texture Texture::load(const std::filesystem::path& path) {
+  SDL_Surface* loaded = IMG_Load(path.string().c_str());
+  if (loaded == nullptr) {
+    throw std::runtime_error("could not load texture '" + path.string() + "': " + IMG_GetError());
+  }
+  SDL_Surface* converted = SDL_ConvertSurfaceFormat(loaded, SDL_PIXELFORMAT_RGBA32, 0);
+  SDL_FreeSurface(loaded);
+  if (converted == nullptr) {
+    throw std::runtime_error("could not convert texture '" + path.string() +
+                             "': " + SDL_GetError());
+  }
+  std::vector<Color> pixels(static_cast<std::size_t>(converted->w) *
+                            static_cast<std::size_t>(converted->h));
+  for (int y = 0; y < converted->h; ++y) {
+    const auto* row = static_cast<const std::uint8_t*>(converted->pixels) +
+                      static_cast<std::size_t>(y) * static_cast<std::size_t>(converted->pitch);
+    for (int x = 0; x < converted->w; ++x) {
+      std::uint32_t pixel = 0;
+      std::memcpy(&pixel, row + static_cast<std::size_t>(x) * 4, 4);
+      std::uint8_t r, g, b, a;
+      SDL_GetRGBA(pixel, converted->format, &r, &g, &b, &a);
+      pixels[static_cast<std::size_t>(y) * static_cast<std::size_t>(converted->w) +
+             static_cast<std::size_t>(x)] = rgba(r, g, b, a);
+    }
+  }
+  const int width = converted->w;
+  const int height = converted->h;
+  SDL_FreeSurface(converted);
+  return Texture(width, height, std::move(pixels));
+}
 
 Texture::Texture(int width, int height, std::vector<Color> pixels)
     : width_(width), height_(height), pixels_(std::move(pixels)) {

@@ -16,6 +16,7 @@
 #include "render/geometry.h"
 #include "render/mesh.h"
 #include "render/rasterizer.h"
+#include "render/raytracer.h"
 #include "render/texture.h"
 
 namespace {
@@ -25,6 +26,7 @@ struct Options {
   int height = 540;
   int frames = 0;
   bool showHelp = false;
+  bool rayTracing = false;
   std::filesystem::path modelPath;
 };
 
@@ -36,6 +38,7 @@ void printUsage(const char* program) {
       "  --width <pixels>   framebuffer width (default 960)\n"
       "  --height <pixels>  framebuffer height (default 540)\n"
       "  --frames <count>   stop after N frames, 0 runs until closed (default 0)\n"
+      "  --raytrace         use CPU ray tracing instead of rasterization\n"
       "  WASD               move forward, backward, left, and right\n"
       "  Q / E              move down and up\n"
       "  --help             show this message\n",
@@ -59,6 +62,10 @@ bool parseArgs(int argc, char** argv, Options& options) {
     if (arg == "--help") {
       options.showHelp = true;
       return true;
+    }
+    if (arg == "--raytrace") {
+      options.rayTracing = true;
+      continue;
     }
 
     if (i + 1 >= argc) {
@@ -209,6 +216,9 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "error: %s\n", error.what());
     return 1;
   }
+  std::vector<const sr::Texture*> texturePointers;
+  texturePointers.reserve(textures.size());
+  for (const auto& texture : textures) texturePointers.push_back(texture.get());
 
   sr::Framebuffer framebuffer(options.width, options.height);
   sr::Camera camera({0.0f, 0.0f, 5.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, sr::radians(60.0f),
@@ -247,7 +257,11 @@ int main(int argc, char** argv) {
     }
     camera.moveLocal(movement * (2.5f * deltaSeconds));
 
-    renderFrame(framebuffer, camera, mesh, textures);
+    if (options.rayTracing) {
+      sr::rayTrace(framebuffer, camera, mesh, texturePointers);
+    } else {
+      renderFrame(framebuffer, camera, mesh, textures);
+    }
     window.present(framebuffer);
     ++frame;
 

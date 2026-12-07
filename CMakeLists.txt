@@ -20,6 +20,7 @@ add_library(renderer_core STATIC
   src/render/framebuffer.cpp
   src/render/mesh.cpp
   src/render/rasterizer.cpp
+  src/render/raytracer.cpp
   src/render/texture.cpp
 )
 target_include_directories(renderer_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)

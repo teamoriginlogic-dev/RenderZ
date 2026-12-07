@@ -24,6 +24,7 @@ The project includes:
 - Screen-linear depth and perspective-correct interpolation for rasterized attributes
 - Optional back-face culling using the counter-clockwise front-face convention
 - Tile-based rasterization across worker threads
+- Selectable CPU ray tracing with BVH triangle intersections and hard shadows
 - A standalone benchmark comparing serial and tiled rasterization
 - Per-vertex normals with ambient and directional diffuse lighting
 - Perspective-correct texture coordinates and a clamped nearest-neighbor sampler
@@ -72,6 +73,7 @@ Benchmark results depend on the machine and current system load.
 | Flag | Description |
 | --- | --- |
 | `--model <path>` | Wavefront OBJ mesh to view (required) |
+| `--raytrace` | Use CPU ray tracing instead of tiled rasterization |
 | `--width <pixels>` | Framebuffer width (default `960`) |
 | `--height <pixels>` | Framebuffer height (default `540`) |
 | `--frames <count>` | Stop after N frames; `0` runs until the window closes |
@@ -83,7 +85,8 @@ prints an error and exits.
 The viewer keeps vertex positions in the coordinates stored in the OBJ file;
 it does not recenter or rescale the mesh. Use W/S to move forward and backward,
 A/D to strafe, and Q/E to move down and up. Movement speed is scaled by frame
-time; Escape closes the window. Resize the window to update the framebuffer
+time; Escape closes the window. Pass `--raytrace` to use the CPU ray tracer.
+Resize the window to update the framebuffer
 dimensions and camera aspect ratio.
 
 ## Project files

@@ -1,8 +1,9 @@
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <exception>
+#include <filesystem>
 #include <string_view>
 #include <vector>
 
@@ -12,6 +13,7 @@
 #include "render/clipper.h"
 #include "render/framebuffer.h"
 #include "render/geometry.h"
+#include "render/mesh.h"
 #include "render/rasterizer.h"
 
 namespace {
@@ -21,12 +23,14 @@ struct Options {
   int height = 540;
   int frames = 0;
   bool showHelp = false;
+  std::filesystem::path modelPath;
 };
 
 void printUsage(const char* program) {
   std::printf(
-      "usage: %s [options]\n"
+      "usage: %s --model <path> [options]\n"
       "\n"
+      "  --model <path>     Wavefront OBJ mesh to view (required)\n"
       "  --width <pixels>   framebuffer width (default 960)\n"
       "  --height <pixels>  framebuffer height (default 540)\n"
       "  --frames <count>   stop after N frames, 0 runs until closed (default 0)\n"
@@ -61,7 +65,13 @@ bool parseArgs(int argc, char** argv, Options& options) {
     }
     const char* value = argv[++i];
 
-    if (arg == "--width") {
+    if (arg == "--model") {
+      if (value[0] == '\0') {
+        std::fprintf(stderr, "error: model path must not be empty\n");
+        return false;
+      }
+      options.modelPath = value;
+    } else if (arg == "--width") {
       if (!parseInteger(value, 1, options.width)) {
         std::fprintf(stderr, "error: invalid width '%s'\n", value);
         return false;
@@ -82,32 +92,22 @@ bool parseArgs(int argc, char** argv, Options& options) {
     }
   }
 
+  if (options.modelPath.empty()) {
+    std::fprintf(stderr, "error: --model <path> is required\n");
+    return false;
+  }
   return true;
 }
 
-sr::Vertex makeVertex(sr::Vec3 position, sr::Vec3 color) {
-  return {position, color, {0.0f, 0.0f, 1.0f}};
-}
-
-void renderFrame(sr::Framebuffer& framebuffer, const sr::Camera& camera) {
+void renderFrame(sr::Framebuffer& framebuffer, const sr::Camera& camera, const sr::Mesh& mesh) {
   const sr::Color background = sr::rgba(18, 22, 32);
   framebuffer.clear(background);
-
-  const std::array<sr::Triangle, 2> scene{{
-      {{{makeVertex({-1.5f, -1.0f, 0.0f}, {1.0f, 0.15f, 0.12f}),
-         makeVertex({1.5f, -1.0f, 0.0f}, {0.12f, 0.9f, 0.3f}),
-         makeVertex({0.0f, 1.35f, 0.0f}, {0.15f, 0.35f, 1.0f})}}},
-      {{{makeVertex({-0.55f, -0.35f, 0.7f}, {1.0f, 0.75f, 0.1f}),
-         makeVertex({0.55f, -0.35f, 0.7f}, {0.1f, 0.85f, 1.0f}),
-         makeVertex({0.0f, 0.65f, 0.7f}, {0.95f, 0.15f, 0.9f})}}},
-  }};
-
   const sr::Mat4 view = camera.viewMatrix();
   const sr::Mat4 viewProjection = camera.projectionMatrix() * view;
   sr::DirectionalLight light{sr::normalize(sr::Vec3(-0.4f, 0.7f, 1.0f)), 0.18f};
   std::vector<sr::RasterCommand> commands;
 
-  for (const sr::Triangle& triangle : scene) {
+  for (const sr::Triangle& triangle : mesh.triangles) {
     sr::ClipAttributeTriangle clipVertices{};
     for (std::size_t i = 0; i < triangle.vertices.size(); ++i) {
       const sr::Vertex& vertex = triangle.vertices[i];
@@ -156,6 +156,14 @@ int main(int argc, char** argv) {
     return 0;
   }
 
+  sr::Mesh mesh;
+  try {
+    mesh = sr::loadObj(options.modelPath);
+  } catch (const std::exception& error) {
+    std::fprintf(stderr, "error: %s\n", error.what());
+    return 1;
+  }
+
   sr::Framebuffer framebuffer(options.width, options.height);
   sr::Camera camera({0.0f, 0.0f, 5.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, sr::radians(60.0f),
                     static_cast<float>(options.width) / static_cast<float>(options.height));
@@ -193,7 +201,7 @@ int main(int argc, char** argv) {
     }
     camera.moveLocal(movement * (2.5f * deltaSeconds));
 
-    renderFrame(framebuffer, camera);
+    renderFrame(framebuffer, camera, mesh);
     window.present(framebuffer);
     ++frame;
 

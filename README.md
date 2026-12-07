@@ -32,7 +32,7 @@ The project includes:
 - Resizable SDL2 window with the framebuffer and camera viewport kept in sync
 - Unit tests for math, geometry, OBJ loading, framebuffer, clipping, depth, interpolation, lighting, textures, and tiled output
 
-The app renders a small shaded triangle scene and updates the camera from keyboard input.
+The app loads and renders a Wavefront OBJ mesh in its authored coordinates, and updates the camera from keyboard input.
 
 ## Requirements
 
@@ -49,7 +49,7 @@ cmake --preset default
 cmake --build --preset default --parallel 2
 ctest --preset default
 ./build/renderer_benchmarks
-./build/software-renderer
+./build/software-renderer --model path/to/mesh.obj
 ./build/software-renderer --help
 ```
 
@@ -69,6 +69,7 @@ Benchmark results depend on the machine and current system load.
 
 | Flag | Description |
 | --- | --- |
+| `--model <path>` | Wavefront OBJ mesh to view (required) |
 | `--width <pixels>` | Framebuffer width (default `960`) |
 | `--height <pixels>` | Framebuffer height (default `540`) |
 | `--frames <count>` | Stop after N frames; `0` runs until the window closes |
@@ -77,9 +78,11 @@ Benchmark results depend on the machine and current system load.
 SDL2 is required at configure time. If the program cannot open a window, it
 prints an error and exits.
 
-Use W/S to move forward and backward, A/D to strafe, and Q/E to move down and
-up. Movement speed is scaled by frame time; Escape closes the window.
-Resize the window to update the framebuffer dimensions and camera aspect ratio.
+The viewer keeps vertex positions in the coordinates stored in the OBJ file;
+it does not recenter or rescale the mesh. Use W/S to move forward and backward,
+A/D to strafe, and Q/E to move down and up. Movement speed is scaled by frame
+time; Escape closes the window. Resize the window to update the framebuffer
+dimensions and camera aspect ratio.
 
 ## Project files
 

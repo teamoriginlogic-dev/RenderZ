@@ -30,6 +30,29 @@ struct Options {
   std::filesystem::path modelPath;
 };
 
+struct ModelAssets {
+  sr::Mesh mesh;
+  std::vector<std::unique_ptr<sr::Texture>> textures;
+  std::vector<const sr::Texture*> texturePointers;
+};
+
+ModelAssets loadModelAssets(const std::filesystem::path& modelPath) {
+  ModelAssets assets;
+  assets.mesh = sr::loadObj(modelPath);
+  assets.textures.resize(assets.mesh.materials.size());
+  for (std::size_t i = 0; i < assets.mesh.materials.size(); ++i) {
+    if (!assets.mesh.materials[i].diffuseMap.empty()) {
+      assets.textures[i] =
+          std::make_unique<sr::Texture>(sr::Texture::load(assets.mesh.materials[i].diffuseMap));
+    }
+  }
+  assets.texturePointers.reserve(assets.textures.size());
+  for (const auto& texture : assets.textures) {
+    assets.texturePointers.push_back(texture.get());
+  }
+  return assets;
+}
+
 void printUsage(const char* program) {
   std::printf(
       "usage: %s --model <path> [options]\n"
@@ -196,29 +219,13 @@ int main(int argc, char** argv) {
     return 0;
   }
 
-  sr::Mesh mesh;
+  ModelAssets assets;
   try {
-    mesh = sr::loadObj(options.modelPath);
+    assets = loadModelAssets(options.modelPath);
   } catch (const std::exception& error) {
     std::fprintf(stderr, "error: %s\n", error.what());
     return 1;
   }
-
-  std::vector<std::unique_ptr<sr::Texture>> textures(mesh.materials.size());
-  try {
-    for (std::size_t i = 0; i < mesh.materials.size(); ++i) {
-      if (!mesh.materials[i].diffuseMap.empty()) {
-        textures[i] =
-            std::make_unique<sr::Texture>(sr::Texture::load(mesh.materials[i].diffuseMap));
-      }
-    }
-  } catch (const std::exception& error) {
-    std::fprintf(stderr, "error: %s\n", error.what());
-    return 1;
-  }
-  std::vector<const sr::Texture*> texturePointers;
-  texturePointers.reserve(textures.size());
-  for (const auto& texture : textures) texturePointers.push_back(texture.get());
 
   sr::Framebuffer framebuffer(options.width, options.height);
   sr::Camera camera({0.0f, 0.0f, 5.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, sr::radians(60.0f),
@@ -236,6 +243,16 @@ int main(int argc, char** argv) {
   while (true) {
     if (window.shouldClose()) {
       break;
+    }
+
+    if (window.consumeReloadRequest()) {
+      try {
+        ModelAssets reloadedAssets = loadModelAssets(options.modelPath);
+        assets = std::move(reloadedAssets);
+        std::fprintf(stderr, "reloaded model: %s\n", options.modelPath.string().c_str());
+      } catch (const std::exception& error) {
+        std::fprintf(stderr, "error reloading model: %s\n", error.what());
+      }
     }
 
     const sr::platform::WindowSize windowSize = window.size();
@@ -261,9 +278,9 @@ int main(int argc, char** argv) {
     camera.moveLocal(movement * (2.5f * deltaSeconds));
 
     if (options.rayTracing) {
-      sr::rayTrace(framebuffer, camera, mesh, texturePointers);
+      sr::rayTrace(framebuffer, camera, assets.mesh, assets.texturePointers);
     } else {
-      renderFrame(framebuffer, camera, mesh, textures);
+      renderFrame(framebuffer, camera, assets.mesh, assets.textures);
     }
     window.present(framebuffer);
     ++frame;

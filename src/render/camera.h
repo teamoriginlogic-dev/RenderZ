@@ -1,5 +1,8 @@
 #pragma once
 
+#include <algorithm>
+#include <cmath>
+
 #include "core/math.h"
 
 namespace sr {
@@ -30,6 +33,29 @@ class Camera {
   void setTarget(Vec3 target) noexcept { target_ = target; }
   void setUp(Vec3 up) noexcept { up_ = up; }
   void setAspectRatio(float aspectRatio) noexcept { aspectRatio_ = aspectRatio; }
+
+  // Rotates the view direction while keeping the camera position fixed.
+  void rotate(float yawRadians, float pitchRadians) noexcept {
+    const Vec3 offset = target_ - position_;
+    const float distance = length(offset);
+    if (distance <= 0.0f) {
+      return;
+    }
+
+    const Vec3 forward = offset / distance;
+    const float yaw = std::atan2(forward.z, forward.x) + yawRadians;
+    const float pitch = std::clamp(std::asin(std::clamp(forward.y, -1.0f, 1.0f)) + pitchRadians,
+                                   radians(-89.0f), radians(89.0f));
+    const float horizontal = std::cos(pitch);
+    target_ =
+        position_ +
+        Vec3(horizontal * std::cos(yaw), std::sin(pitch), horizontal * std::sin(yaw)) * distance;
+  }
+
+  // Changes the vertical field of view, bounded to keep perspective usable.
+  void zoom(float amount) noexcept {
+    verticalFovRadians_ = std::clamp(verticalFovRadians_ - amount, radians(20.0f), radians(100.0f));
+  }
 
   // Moves along the camera's local right, up, and forward axes and keeps its view direction.
   void moveLocal(Vec3 distance) noexcept {

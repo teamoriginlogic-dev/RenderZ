@@ -2,6 +2,7 @@
 
 #include <cstdio>
 
+#include "core/math.h"
 #include "render/framebuffer.h"
 #include <SDL2/SDL.h>
 
@@ -14,6 +15,10 @@ struct Window::Impl {
   int textureWidth = 0;
   int textureHeight = 0;
   bool quit = false;
+  bool mouseCaptured = false;
+  float mouseX = 0.0f;
+  float mouseY = 0.0f;
+  float zoom = 0.0f;
 };
 
 Window::Window() = default;
@@ -120,6 +125,21 @@ bool Window::shouldClose() {
       impl_->quit = true;
     } else if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE) {
       impl_->quit = true;
+    } else if (event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_RIGHT) {
+      impl_->mouseCaptured = true;
+      SDL_SetRelativeMouseMode(SDL_TRUE);
+    } else if (event.type == SDL_MOUSEBUTTONUP && event.button.button == SDL_BUTTON_RIGHT) {
+      impl_->mouseCaptured = false;
+      SDL_SetRelativeMouseMode(SDL_FALSE);
+    } else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+      impl_->mouseCaptured = false;
+      SDL_SetRelativeMouseMode(SDL_FALSE);
+    } else if (event.type == SDL_MOUSEMOTION && impl_->mouseCaptured) {
+      impl_->mouseX += static_cast<float>(event.motion.xrel);
+      impl_->mouseY += static_cast<float>(event.motion.yrel);
+    } else if (event.type == SDL_MOUSEWHEEL &&
+               (SDL_GetModState() & KMOD_SHIFT) != 0) {
+      impl_->zoom += static_cast<float>(event.wheel.y) * sr::radians(2.0f);
     }
   }
   return impl_->quit;
@@ -134,15 +154,22 @@ CameraInput Window::cameraInput() const noexcept {
   if (keys == nullptr) {
     return {};
   }
-  return {static_cast<float>(keys[SDL_SCANCODE_D]) - static_cast<float>(keys[SDL_SCANCODE_A]),
-          static_cast<float>(keys[SDL_SCANCODE_E]) - static_cast<float>(keys[SDL_SCANCODE_Q]),
-          static_cast<float>(keys[SDL_SCANCODE_W]) - static_cast<float>(keys[SDL_SCANCODE_S])};
+  CameraInput input{static_cast<float>(keys[SDL_SCANCODE_D]) - static_cast<float>(keys[SDL_SCANCODE_A]),
+                    static_cast<float>(keys[SDL_SCANCODE_E]) - static_cast<float>(keys[SDL_SCANCODE_Q]),
+                    static_cast<float>(keys[SDL_SCANCODE_W]) - static_cast<float>(keys[SDL_SCANCODE_S]),
+                    impl_->mouseX, impl_->mouseY, impl_->zoom};
+  impl_->mouseX = 0.0f;
+  impl_->mouseY = 0.0f;
+  impl_->zoom = 0.0f;
+  return input;
 }
 
 void Window::close() {
   if (impl_ == nullptr) {
     return;
   }
+
+  SDL_SetRelativeMouseMode(SDL_FALSE);
 
   if (impl_->texture != nullptr) {
     SDL_DestroyTexture(impl_->texture);

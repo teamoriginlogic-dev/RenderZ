@@ -36,7 +36,7 @@ The project includes:
 - Resizable SDL2 window with the framebuffer and camera viewport kept in sync
 - Unit tests for math, geometry, OBJ loading, framebuffer, clipping, depth, interpolation, lighting, textures, and tiled output
 
-The app loads and renders a Wavefront OBJ mesh in its authored coordinates, and updates the camera from keyboard input.
+The app loads and renders a Wavefront OBJ mesh in its authored coordinates, and updates the camera from keyboard input. Press `R` to reload the OBJ, its MTL files, and referenced textures from disk.
 
 ## Requirements
 

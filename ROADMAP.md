@@ -22,7 +22,7 @@ This file lists every planned task for the renderer, in order. A `✓` right aft
 18. ✓ Load OBJ vertex colors and MTL diffuse colors (`Kd`), preserving material assignments on triangles.
 19. ✓ Load PNG and JPEG textures through SDL_image and apply MTL diffuse maps (`map_Kd`) using OBJ texture coordinates.
 20. ✓ Add selectable CPU ray tracing for loaded meshes with BVH triangle intersection, diffuse shading, and hard shadows; reuse loaded colors, materials, and textures.
-21. Add mouse-look camera controls with right-button mouse capture and Shift+scroll zoom.
+21. ✓ Add mouse-look camera controls with right-button mouse capture and Shift+scroll zoom.
 22. Reload the current OBJ, MTL, and texture assets when `R` is pressed.
 23. Add toggleable wireframe, normal, and depth debug visualizations.
 24. Show FPS, frame time, camera, and model information in a debug panel.

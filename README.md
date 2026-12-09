@@ -32,6 +32,7 @@ The project includes:
 - OBJ vertex colors, MTL diffuse colors, and per-triangle material assignments
 - PNG and JPEG diffuse textures loaded through SDL2_image and sampled with OBJ texture coordinates
 - Keyboard camera movement through a small rendered 3D scene
+- Right-button mouse look with captured relative motion and Shift+scroll field-of-view zoom
 - Resizable SDL2 window with the framebuffer and camera viewport kept in sync
 - Unit tests for math, geometry, OBJ loading, framebuffer, clipping, depth, interpolation, lighting, textures, and tiled output
 
@@ -88,6 +89,8 @@ A/D to strafe, and Q/E to move down and up. Movement speed is scaled by frame
 time; Escape closes the window. Pass `--raytrace` to use the CPU ray tracer.
 Resize the window to update the framebuffer
 dimensions and camera aspect ratio.
+Hold the right mouse button to look around; release it to return the pointer. Hold Shift
+while scrolling to zoom the camera's field of view.
 
 ## Project files
 

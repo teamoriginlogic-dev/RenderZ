@@ -12,6 +12,9 @@ struct CameraInput {
   float right = 0.0f;
   float up = 0.0f;
   float forward = 0.0f;
+  float mouseX = 0.0f;
+  float mouseY = 0.0f;
+  float zoom = 0.0f;
 };
 
 struct WindowSize {

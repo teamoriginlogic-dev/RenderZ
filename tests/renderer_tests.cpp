@@ -117,6 +117,23 @@ void testMatrixMath() {
   check(nearlyEqual(movingCamera.position(), Vec3(1.0f, 2.0f, 2.0f)) &&
             nearlyEqual(movingCamera.target(), Vec3(1.0f, 2.0f, -3.0f)),
         "camera local movement translates position and target together", __FILE__, __LINE__);
+
+  sr::Camera lookingCamera(Vec3(0.0f, 0.0f, 5.0f), Vec3(0.0f, 0.0f, 0.0f));
+  lookingCamera.rotate(sr::radians(90.0f), 0.0f);
+  check(nearlyEqual(lookingCamera.position(), Vec3(0.0f, 0.0f, 5.0f)) &&
+            nearlyEqual(lookingCamera.target(), Vec3(5.0f, 0.0f, 5.0f)),
+        "camera yaw rotates the view around its position", __FILE__, __LINE__);
+  lookingCamera.rotate(0.0f, sr::radians(180.0f));
+  const Vec3 lookDirection = sr::normalize(lookingCamera.target() - lookingCamera.position());
+  check(lookDirection.y < 0.0f && lookDirection.y > -1.0f,
+        "camera pitch is clamped before reaching a pole", __FILE__, __LINE__);
+  const float originalFov = lookingCamera.verticalFovRadians();
+  lookingCamera.zoom(sr::radians(5.0f));
+  check(nearlyEqual(lookingCamera.verticalFovRadians(), originalFov - sr::radians(5.0f)),
+        "camera zoom narrows the field of view", __FILE__, __LINE__);
+  lookingCamera.zoom(sr::radians(100.0f));
+  check(nearlyEqual(lookingCamera.verticalFovRadians(), sr::radians(20.0f)),
+        "camera zoom clamps the field of view", __FILE__, __LINE__);
 }
 
 void testFramebuffer() {

@@ -251,6 +251,9 @@ int main(int argc, char** argv) {
         std::clamp(std::chrono::duration<float>(now - previousFrame).count(), 0.0f, 0.1f);
     previousFrame = now;
     const sr::platform::CameraInput input = window.cameraInput();
+    constexpr float mouseSensitivity = 0.0025f;
+    camera.rotate(-input.mouseX * mouseSensitivity, -input.mouseY * mouseSensitivity);
+    camera.zoom(input.zoom);
     sr::Vec3 movement(input.right, input.up, input.forward);
     if (sr::length(movement) > 1.0f) {
       movement = sr::normalize(movement);

@@ -15,6 +15,7 @@ struct Window::Impl {
   int textureWidth = 0;
   int textureHeight = 0;
   bool quit = false;
+  bool reloadRequested = false;
   bool mouseCaptured = false;
   float mouseX = 0.0f;
   float mouseY = 0.0f;
@@ -125,6 +126,9 @@ bool Window::shouldClose() {
       impl_->quit = true;
     } else if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE) {
       impl_->quit = true;
+    } else if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_r &&
+               event.key.repeat == 0) {
+      impl_->reloadRequested = true;
     } else if (event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_RIGHT) {
       impl_->mouseCaptured = true;
       SDL_SetRelativeMouseMode(SDL_TRUE);
@@ -143,6 +147,15 @@ bool Window::shouldClose() {
     }
   }
   return impl_->quit;
+}
+
+bool Window::consumeReloadRequest() noexcept {
+  if (impl_ == nullptr) {
+    return false;
+  }
+  const bool requested = impl_->reloadRequested;
+  impl_->reloadRequested = false;
+  return requested;
 }
 
 CameraInput Window::cameraInput() const noexcept {

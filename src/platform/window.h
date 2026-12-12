@@ -37,6 +37,7 @@ class Window {
   void present(const Framebuffer& framebuffer);
   WindowSize size() const noexcept;
   bool shouldClose();
+  bool consumeReloadRequest() noexcept;
   CameraInput cameraInput() const noexcept;
   bool isOpen() const noexcept;
   void close();

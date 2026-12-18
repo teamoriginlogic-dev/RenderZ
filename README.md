@@ -74,7 +74,7 @@ Benchmark results depend on the machine and current system load.
 | Flag | Description |
 | --- | --- |
 | `--model <path>` | Wavefront OBJ mesh to view (exactly one of `--model` or `--molecule`) |
-| `--molecule <path>` | PDB or XYZ molecule to view (exactly one of `--model` or `--molecule`) |
+| `--molecule <path>` | PDB or XYZ molecule to view; planned, not parsed yet (tasks 34 and 42), so `--model` is still required |
 | `--raytrace` | Use CPU ray tracing instead of tiled rasterization |
 | `--width <pixels>` | Framebuffer width (default `960`) |
 | `--height <pixels>` | Framebuffer height (default `540`) |

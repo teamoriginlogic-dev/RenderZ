@@ -73,7 +73,8 @@ Benchmark results depend on the machine and current system load.
 
 | Flag | Description |
 | --- | --- |
-| `--model <path>` | Wavefront OBJ mesh to view (required) |
+| `--model <path>` | Wavefront OBJ mesh to view (exactly one of `--model` or `--molecule`) |
+| `--molecule <path>` | PDB or XYZ molecule to view (exactly one of `--model` or `--molecule`) |
 | `--raytrace` | Use CPU ray tracing instead of tiled rasterization |
 | `--width <pixels>` | Framebuffer width (default `960`) |
 | `--height <pixels>` | Framebuffer height (default `540`) |
@@ -83,10 +84,12 @@ Benchmark results depend on the machine and current system load.
 SDL2 is required at configure time. If the program cannot open a window, it
 prints an error and exits.
 
-The viewer keeps vertex positions in the coordinates stored in the OBJ file;
-it does not recenter or rescale the mesh. Use W/S to move forward and backward,
+The viewer keeps OBJ vertex positions in the coordinates stored in the file and
+does not recenter or rescale an OBJ mesh. A molecule loaded with `--molecule` is
+framed to its bounding box on load. Use W/S to move forward and backward,
 A/D to strafe, and Q/E to move down and up. Movement speed is scaled by frame
-time; Escape closes the window. Pass `--raytrace` to use the CPU ray tracer.
+time and by the size of the loaded scene; Escape closes the window. Pass
+`--raytrace` to use the CPU ray tracer.
 Resize the window to update the framebuffer
 dimensions and camera aspect ratio.
 Hold the right mouse button to look around; release it to return the pointer. Hold Shift

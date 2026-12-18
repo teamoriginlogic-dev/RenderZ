@@ -85,11 +85,12 @@ SDL2 is required at configure time. If the program cannot open a window, it
 prints an error and exits.
 
 The viewer keeps OBJ vertex positions in the coordinates stored in the file and
-does not recenter or rescale an OBJ mesh. A molecule loaded with `--molecule` is
-framed to its bounding box on load. Use W/S to move forward and backward,
-A/D to strafe, and Q/E to move down and up. Movement speed is scaled by frame
-time and by the size of the loaded scene; Escape closes the window. Pass
-`--raytrace` to use the CPU ray tracer.
+does not recenter or rescale an OBJ mesh. Framing a molecule loaded with
+`--molecule` to its bounding box on load, and scaling movement speed with the
+size of the loaded scene, are both planned for task 36. Use W/S to move forward
+and backward, A/D to strafe, and Q/E to move down and up. Movement speed is
+scaled by frame time; Escape closes the window. Pass `--raytrace` to use the CPU
+ray tracer.
 Resize the window to update the framebuffer
 dimensions and camera aspect ratio.
 Hold the right mouse button to look around; release it to return the pointer. Hold Shift

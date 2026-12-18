@@ -10,7 +10,7 @@ At the start of every session, before other work:
 2. Compare the number and names of local branches with remote branches, excluding the `origin/HEAD` symbolic reference. If remote branches are missing locally, create local tracking branches for them and fast-forward existing local branches only when they have no local-only commits. Never reset, overwrite, or delete a local branch to make the lists match.
 3. Switch to `vaxry` and, if `origin/main` has commits that `vaxry` lacks, update it with `git merge --ff-only origin/main`. If it cannot fast-forward, stop and inform the user. Do not create a merge commit.
 4. If any local-only branch exists, or any local-only branch would need to be removed or overwritten to sync, ask the user what to do before changing those branches.
-5. Read `ROADMAP.md` and tell the user which tasks it lists, how many are done (marked `✓`), and which is the next unfinished one. Do not start any task until the user picks one.
+5. Read `ROADMAP.md` and tell the user which tasks it lists, how many are done (marked `✓`), and which is the next unfinished task in each section, including the Simulus section. Do not start any task until the user picks one.
 
 ## Branching
 
@@ -43,9 +43,10 @@ If Git reports a conflict during a pull, merge, rebase, or cherry-pick, stop all
 ## Project conventions
 
 - Use C++20 and follow the repository's `.clang-format` settings.
-- Keep renderer code in the existing `src/core/`, `src/render/`, and `src/platform/` areas where appropriate. Use the existing `sr` namespace and its nested namespaces.
+- Keep renderer code in the existing `src/core/`, `src/render/`, `src/platform/`, and `src/md/` areas where appropriate. Use the existing `sr` namespace and its nested namespaces.
+- The app target and binary are named `software-renderer`. Renaming them to `simulus` changes the CMake `project()` and `add_executable()` names, the SDL window title, the usage strings, and the build commands in `README.md`, `CONTRIBUTION.md`, and this file in the same change.
 - Prefer clear ownership and cleanup of resources, especially for platform resources such as SDL objects.
-- Do not commit generated build output or rendered images, including the `build/` directory and `.ppm` files, unless the task explicitly requires a checked-in artifact.
+- Do not commit generated build output or rendered images, including the `build/` directory, `.ppm` files, and `.png` screenshots, unless the task explicitly requires a checked-in artifact.
 
 ## Contribution
 
